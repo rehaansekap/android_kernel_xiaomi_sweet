@@ -43,7 +43,16 @@ done < files.txt
 
 # Kernel, DTB y cmdline
 cp "$CARGA/kernel" kernel
-cp "$CARGA/dtb" dtb
+# Algunos boot (p. ej. sweet2) llevan el DTB pegado al kernel (header v2 con
+# DTB_SZ=0). En ese caso hay que sustituir kernel_dtb; si se deja el original
+# y ademas se escribe la seccion dtb, el bootloader puede arrancar con el DTB
+# viejo de 4.14. Respetar el layout que ya traia el boot.
+if [ -f kernel_dtb ]; then
+  cp "$CARGA/dtb" kernel_dtb
+  rm -f dtb
+else
+  cp "$CARGA/dtb" dtb
+fi
 CMD=$(cat "$CARGA/cmdline")
 # El modo de SELinux lo decide la ROM: hay ports con archivos del vendor mal etiquetados
 # que solo arrancan en permisivo (HyperOS 4.0.100.1: sin él no leen el manifiesto del
