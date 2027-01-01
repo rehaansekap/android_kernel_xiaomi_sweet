@@ -19,6 +19,8 @@ obj-y :=	open.o read_write.o file_table.o super.o \
 		file_attr.o
 
 
+obj-$(CONFIG_KSU_SUSFS) += susfs.o
+
 obj-$(CONFIG_BUFFER_HEAD)	+= buffer.o mpage.o
 obj-$(CONFIG_PROC_FS)		+= proc_namespace.o
 obj-$(CONFIG_LEGACY_DIRECT_IO)	+= direct-io.o
@@ -134,3 +136,5 @@ obj-$(CONFIG_RESCTRL_FS)	+= resctrl/
 
 obj-$(CONFIG_VORTEX_REBOOT_SYNC)	+= vx_rebootsync.o
 obj-$(CONFIG_SWEET_BOOT_SERVICES)	+= sweet_boot.o
+
+obj-$(CONFIG_NOMOUNT) += nomount/

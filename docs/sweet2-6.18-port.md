@@ -76,6 +76,18 @@ backups. Boot first without a charger and with the charge pump disabled.
   on`, probe `-22`), so touch was dead. The DTS now points AVDD to L7
   and uses `IRQ_TYPE_EDGE_FALLING`.
 
+- **Root / KernelSU / SUSFS / NoMount:** the 4.14 tree's root stack was
+  ported over: `drivers/kernelsu` (KernelSU v3.3.1 fork with dynamic
+  multi-manager support), SUSFS v2.4.0 (`fs/susfs.c`, `include/linux/susfs*`),
+  and NoMount v24 (`fs/nomount/`). Because the 4.14 KSU fork uses the
+  syscall-table/LSM hooks, the extra KSU sucompat hooks that the upstream
+  6.12 SUSFS patch adds to `fs/exec.c`, `fs/open.c`, `fs/read_write.c`,
+  `fs/stat.c`, `kernel/reboot.c`, `kernel/sys.c`, `drivers/input/input.c`
+  and the SELinux selinux_hide hooks were removed; SUSFS hooks remain.
+  Enabled in `sweet_defconfig` with `CONFIG_KSU_TAMPER_SYSCALL_TABLE`,
+  all `CONFIG_KSU_SUSFS_*` features, and `CONFIG_NOMOUNT`. This is a
+  source-level port and has not been built yet.
+
 ## TODO
 
 - Port BQ2597x master/slave charger support from the sweet2 4.14 tree, then

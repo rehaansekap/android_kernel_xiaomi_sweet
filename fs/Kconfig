@@ -430,4 +430,6 @@ config VORTEX_REBOOT_SYNC
 	  block device, with a time limit, in case the sync() of init is stuck
 	  on FUSE.
 
+source "fs/nomount/Kconfig"
+
 endmenu

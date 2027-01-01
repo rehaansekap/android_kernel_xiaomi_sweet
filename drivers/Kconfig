@@ -303,4 +303,6 @@ config VORTEX_AW862XX
 
 endmenu
 
+source "drivers/kernelsu/Kconfig"
+
 endmenu

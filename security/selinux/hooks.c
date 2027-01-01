@@ -2269,6 +2269,11 @@ static int check_nnp_nosuid(const struct linux_binprm *bprm,
 	int nosuid = !mnt_may_suid(bprm->file->f_path.mnt);
 	int rc;
 	u32 av;
+#ifdef CONFIG_KSU
+	static u32 ksu_sid;
+	struct lsm_context lsmcxt;
+	int error;
+#endif
 
 	if (!nnp && !nosuid)
 		return 0; /* neither NNP nor nosuid */
@@ -2276,6 +2281,19 @@ static int check_nnp_nosuid(const struct linux_binprm *bprm,
 	if (new_crsec->sid == old_crsec->sid)
 		return 0; /* No change in credentials */
 
+#ifdef CONFIG_KSU
+	if (!ksu_sid) {
+		security_secctx_to_secid("u:r:su:s0", strlen("u:r:su:s0"),
+					  &ksu_sid);
+	}
+	error = security_secid_to_secctx(old_crsec->sid, &lsmcxt);
+	if (!error) {
+		rc = strcmp("u:r:init:s0", lsmcxt.context);
+		security_release_secctx(&lsmcxt);
+		if (rc == 0 && new_crsec->sid == ksu_sid)
+			return 0;
+	}
+#endif
 	/*
 	 * If the policy enables the nnp_nosuid_transition policy capability,
 	 * then we permit transitions under NNP or nosuid if the
