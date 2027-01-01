@@ -29,6 +29,10 @@ K=/sys/class/kgsl/kgsl-3d0
 FMAX=800000000
 
 SDE_OK=$(dmesg | grep -m1 'sweet sde: ubwc_rev=')
+# Diagnóstico del táctil: este script corre con uid 0 desde init; el shell de
+# adb (sin root) no puede leer dmesg. Se guarda el probe de Goodix en
+# /data/local/tmp para poder leerlo desde el PC.
+dmesg | grep -iE 'goodix|gtx8|7-005d|input: goodix' > /data/local/tmp/vx-touch.log 2>/dev/null
 until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done
 [ -n "$SDE_OK" ] && echo "$(date '+%T') SDE: msm_drm corregido, capas por hardware activas" >> $L
 sleep 5
