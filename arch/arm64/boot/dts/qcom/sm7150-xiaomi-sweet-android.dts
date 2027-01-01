@@ -974,9 +974,10 @@
 		};
 
 		rmtfs@fde01000 {
+			/* 4 MiB: rmt_storage pide 3 MiB; con 2 el módem muere. */
 			vortex,rmtfs-uio;
 			compatible = "qcom,rmtfs-mem";
-			reg = <0x00 0xfde01000 0x00 0x200000>;
+			reg = <0x00 0xfde01000 0x00 0x400000>;
 			no-map;
 			qcom,client-id = <0x01>;
 			qcom,vmid = <0x0f>;
@@ -3617,7 +3618,13 @@
 				phandle = <0x123>;
 
 				audio-codec@34 {
-					compatible = "awinic,aw88263s";
+					/*
+					 * sweet2 lleva Foursemi FS1815 (no AW88263S
+					 * como sweet). El driver fsm/fs16xx de 4.14
+					 * aún no está portado; la tarjeta usa el
+					 * códec dummy mientras tanto.
+					 */
+					compatible = "foursemi,fs16xx";
 					reg = <0x34>;
 					reset-gpios = <0x43 0x40 0x00>;
 					irq-gpio = <0x43 0x5d 0x00>;
@@ -3628,11 +3635,12 @@
 					sound-name-prefix = "Speaker";
 					#sound-dai-cells = <0x00>;
 					phandle = <0xea>;
-					status = "okay";
+					status = "disabled";
 				};
 
 				audio-codec@35 {
-					compatible = "awinic,aw88263s";
+					/* FS1815 inferior: driver pendiente, nodo desactivado. */
+					compatible = "foursemi,fs16xx";
 					reg = <0x35>;
 					reset-gpios = <0x43 0x48 0x00>;
 					irq-gpio = <0x43 0x38 0x00>;
@@ -3643,7 +3651,7 @@
 					sound-name-prefix = "Bottom";
 					#sound-dai-cells = <0x00>;
 					phandle = <0x124>;
-					status = "okay";
+					status = "disabled";
 				};
 			};
 
@@ -9081,10 +9089,6 @@
 
 			platform {
 				sound-dai = <0xe9>;
-			};
-
-			codec {
-				sound-dai = <0xea 0x124>;
 			};
 		};
 

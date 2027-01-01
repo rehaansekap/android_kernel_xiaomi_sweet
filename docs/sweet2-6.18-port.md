@@ -48,6 +48,26 @@ backups. Boot first without a charger and with the charge pump disabled.
   (`dtb_size` at offset 1648), not an appended kernel DTB. The 6.18 boot carries
   its own `dtb`; no `kernel_dtb` replacement is required.
 - Changed the Wi-Fi BDF fallback to `bd_k6agl.bin`.
+- Enlarged the RMTFS reserved memory from 2 MiB to 4 MiB. On 6.18
+  `rmt_storage` asks for 3 MiB (`modem_fs1`), gets an error because only
+  2 MiB is available, and the modem then dies with `fatal error without
+  message` (three crashes at boot). The 4 MiB region still fits between
+  `0xfde01000` and the `adsp-rpc-remote-heap` at `0xff400000`. This also
+  matters for boot: the failing modem keeps a QRTR glink transmission
+  blocked, and `qrtr_bcast_enqueue` holds the global `qrtr_node_lock`, so
+  the sensor HAL hangs in `qrtr_bcast_enqueue` and eventually triggers a
+  system_server watchdog.
+- **Audio / smart PA:** sweet2 uses two FourSemi **FS1815** amplifiers on
+  I2C4 (`0x34` speaker, `0x35` bottom), not the AW88263S of sweet. With
+  the sweet DTS the `aw88261` driver read chip ID `0` and never registered
+  a component, so `snd-sm8250` could not bind a sound card; without
+  `/proc/asound/cards` the audio HAL blocked in
+  `audio_extn_utils_open_snd_mixer` and AudioService waited on it.
+  Temporarily the speaker DAI link has no codec node and
+  `sound/soc/qcom/common.c` gives it the ASoC dummy codec as a backend
+  (`no_pcm=1`), and both amp nodes are disabled; this lets the card bind
+  and Android boot. Porting the 4.14 `techpack/audio/asoc/codecs/fs1815`
+  `fsm`/`fs16xx` driver is still required for speaker sound.
 
 ## TODO
 

@@ -66,7 +66,14 @@
 
 		rmtfs_mem: rmtfs@fde01000 {
 			compatible = "qcom,rmtfs-mem";
-			reg = <0 0xfde01000 0 0x200000>;
+			/*
+			 * 4 MiB, no 2: rmt_storage pide 3 MiB para
+			 * /boot/modem_fs1 y con 2 MiB responde error; el
+			 * módem muere con «fatal error without message»
+			 * (visto en sweet2 con el 6.18). Cabe en el hueco
+			 * fde01000..fe3fffff, antes de adsp-rpc-remote-heap.
+			 */
+			reg = <0 0xfde01000 0 0x400000>;
 			no-map;
 
 			qcom,client-id = <1>;
@@ -95,10 +102,6 @@
 
 			platform {
 				sound-dai = <&q6routing>;
-			};
-
-			codec {
-				sound-dai = <&speaker_amp>;
 			};
 		};
 	};
@@ -145,8 +148,10 @@
 
 	/* Speaker */
         speaker_amp: audio-codec@34 {
-		compatible = "awinic,aw88263s";
+		/* sweet2: FS1815. Driver pendiente; nodo desactivado. */
+		compatible = "foursemi,fs16xx";
 		reg = <0x34>;
+		status = "disabled";
 
 		reset-gpios = <&tlmm 64 GPIO_ACTIVE_HIGH>;
 		irq-gpio = <&tlmm 93 GPIO_ACTIVE_HIGH>;
@@ -163,8 +168,10 @@
 
 	/* Microphone */
 	mic_amp: audio-codec@35 {
-		compatible = "awinic,aw88263s";
+		/* sweet2: FS1815 inferior; driver pendiente, nodo desactivado. */
+		compatible = "foursemi,fs16xx";
 		reg = <0x35>;
+		status = "disabled";
 
 		reset-gpios = <&tlmm 72 GPIO_ACTIVE_HIGH>;
 		irq-gpio = <&tlmm 56 GPIO_ACTIVE_HIGH>;

@@ -307,6 +307,17 @@ int qcom_snd_parse_of(struct snd_soc_card *card)
 				link->no_pcm = 1;
 				link->ignore_pmdown_time = 1;
 			}
+		} else if (platform) {
+			/*
+			 * Backend sin códec en el DT (p. ej. sweet2: el FS1815
+			 * es un amp misc, no un codec ASoC). Usar el dummy como
+			 * HUB/BE evita que la tarjeta quede sin enlazar cuando
+			 * el amplificador no se registra.
+			 */
+			link->codecs	 = &snd_soc_dummy_dlc;
+			link->num_codecs = 1;
+			link->no_pcm	 = 1;
+			link->ignore_pmdown_time = 1;
 		} else {
 			/* DPCM frontend */
 			link->codecs	 = &snd_soc_dummy_dlc;
