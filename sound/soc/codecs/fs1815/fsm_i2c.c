@@ -590,12 +590,6 @@ static void fsm_i2c_remove(struct i2c_client *i2c)
 
 	fsm_remove(fsm_dev);
 	fsm_vddd_off();
-	if (gpio_is_valid(fsm_dev->irq_gpio)) {
-		devm_gpio_free(&i2c->dev, fsm_dev->irq_gpio);
-	}
-	if (gpio_is_valid(fsm_dev->rst_gpio)) {
-		devm_gpio_free(&i2c->dev, fsm_dev->rst_gpio);
-	}
 	devm_kfree(&i2c->dev, fsm_dev);
 	dev_info(&i2c->dev, "i2c removed");
 }
