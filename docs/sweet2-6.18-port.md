@@ -130,6 +130,10 @@ backups. Boot first without a charger and with the charge pump disabled.
   (TLMM 64/72). The driver uses the vendor firmware `fs1815.fsm`.
   The 6.18 port needed the newer I2C `probe`/`remove` signatures,
   `request_firmware_nowait(..., true, ...)` and the component control API.
+- **USB:** `CONFIG_USB_CONFIGFS_RNDIS` was missing from the gadget
+  configuration, so the standard RNDIS tethering function could not be
+  composed. Enable it alongside the existing NCM/ECM/MTP/PTP/UVC/ADB
+  functions.
 
 - **Root / KernelSU / SUSFS / NoMount:** the 4.14 tree's root stack was
   ported over: `drivers/kernelsu` (KernelSU v3.3.1 fork with dynamic
