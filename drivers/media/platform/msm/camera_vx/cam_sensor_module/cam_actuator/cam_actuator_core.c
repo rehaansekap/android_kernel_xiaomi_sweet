@@ -92,9 +92,37 @@ static int32_t cam_actuator_power_up(struct cam_actuator_ctrl_t *a_ctrl)
 		power_info->power_setting,
 		power_info->power_setting_size);
 	if (rc) {
-		CAM_ERR(CAM_ACTUATOR,
-			"failed to fill vreg params for power up rc:%d", rc);
-		return rc;
+		/*
+		 * sweet2: the Android 17 CamX sends an actuator power sequence
+		 * whose seq_type is 16, beyond the kernel's
+		 * msm_camera_power_seq_type enum.  The DW9800V only needs the
+		 * single cam_vaf rail, so fall back to the built-in default
+		 * VAF power sequence instead of failing the whole sensor open
+		 * (which also broke video and 108MP modes).
+		 */
+		CAM_WARN(CAM_ACTUATOR,
+			"invalid user power seq (%d); using default VAF", rc);
+		kfree(power_info->power_setting);
+		kfree(power_info->power_down_setting);
+		power_info->power_setting = NULL;
+		power_info->power_down_setting = NULL;
+		power_info->power_setting_size = 0;
+		power_info->power_down_setting_size = 0;
+		rc = cam_actuator_construct_default_power_setting(power_info);
+		if (rc) {
+			CAM_ERR(CAM_ACTUATOR,
+				"default power setting failed: %d", rc);
+			return rc;
+		}
+		rc = msm_camera_fill_vreg_params(
+			&a_ctrl->soc_info,
+			power_info->power_setting,
+			power_info->power_setting_size);
+		if (rc) {
+			CAM_ERR(CAM_ACTUATOR,
+				"failed to fill default power setting: %d", rc);
+			return rc;
+		}
 	}
 
 	/* Parse and fill vreg params for power down settings*/

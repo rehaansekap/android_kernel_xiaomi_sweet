@@ -112,6 +112,15 @@ backups. Boot first without a charger and with the charge pump disabled.
   8192 bytes, so `cam_eeprom_read_memory()` returned `-14`, and CamX then
   crashed in `HwEnvironment::InitCaps()`. Raise `I2C_REG_DATA_MAX` and
   `CCI_I2C_MAX_READ` to 16 KiB.
+- **Camera actuator / tap-to-focus:** the Android 17 CamX sends an
+  actuator power-up sequence with `power_seq_type = 16`, outside the
+  kernel's `msm_camera_power_seq_type` enum (max 16 when
+  `CONFIG_LDO_WL2866D` is enabled), so `msm_camera_fill_vreg_params()`
+  returned `-EINVAL` and the actuator never powered up. Tap-to-focus
+  failed, and the failed actuator open also made CamX reject the ISP
+  config for video and 108MP modes. `cam_actuator_power_up()` now falls
+  back to the built-in single `SENSOR_VAF` power sequence when the
+  user-supplied sequence is invalid.
 
 - **Root / KernelSU / SUSFS / NoMount:** the 4.14 tree's root stack was
   ported over: `drivers/kernelsu` (KernelSU v3.3.1 fork with dynamic
