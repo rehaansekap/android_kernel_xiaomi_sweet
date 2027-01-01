@@ -3793,14 +3793,21 @@
 				};
 
 				goodix@5d {
+					/*
+					 * sweet2: AVDD es pm6150l L7 (3.0 V), no
+					 * L11 (3.3 V) como en sweet; L7 es el
+					 * riel de pm6150l_l7 del kernel 4.14.
+					 * El INT es flanco de bajada (irq-flags
+					 * 2 en 4.14), no nivel bajo.
+					 */
 					pinctrl-1 = <0x15c 0x15a>;
 					pinctrl-0 = <0x15b 0x159>;
 					pinctrl-names = "default\0sleep";
 					compatible = "goodix,gt9896";
 					reg = <0x5d>;
-					interrupts-extended = <0x43 0x09 0x08>;
+					interrupts-extended = <0x43 0x09 0x02>;
 					reset-gpios = <0x43 0x08 0x01>;
-					avdd-supply = <0x5b>;
+					avdd-supply = <0x19b>;
 					vddio-supply = <0x5c>;
 					touchscreen-size-x = <0x438>;
 					touchscreen-size-y = <0x960>;

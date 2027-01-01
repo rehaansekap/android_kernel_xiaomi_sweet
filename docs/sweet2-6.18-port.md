@@ -68,6 +68,13 @@ backups. Boot first without a charger and with the charge pump disabled.
   (`no_pcm=1`), and both amp nodes are disabled; this lets the card bind
   and Android boot. Porting the 4.14 `techpack/audio/asoc/codecs/fs1815`
   `fsm`/`fs16xx` driver is still required for speaker sound.
+- **Touch (Goodix GT9896):** the sweet DTS used PM6150L **L11** (3.3 V)
+  as `avdd-supply`, but sweet2 uses PM6150L **L7** (3.0 V,
+  `pm6150l_l7` in 4.14), and the 4.14 node requests a **falling-edge**
+  interrupt. With L11 the chip powered from the wrong rail and never
+  answered on I2C (`goodix-gtx8 7-005d: no contesta ... failed power
+  on`, probe `-22`), so touch was dead. The DTS now points AVDD to L7
+  and uses `IRQ_TYPE_EDGE_FALLING`.
 
 ## TODO
 
