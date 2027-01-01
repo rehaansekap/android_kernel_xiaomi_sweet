@@ -87,6 +87,17 @@ backups. Boot first without a charger and with the charge pump disabled.
   Enabled in `sweet_defconfig` with `CONFIG_KSU_TAMPER_SYSCALL_TABLE`,
   all `CONFIG_KSU_SUSFS_*` features, and `CONFIG_NOMOUNT`. This is a
   source-level port and has not been built yet.
+  Manager discovery follows the 4.14 `rehaansekap` fixes
+  (`0ea00c4`, `3d60f3c`, `a5a436c`): signature-first `crown_manager`,
+  package path parsing, and a second `/data/app` pass with
+  `scan_all_packages` so spoofed/obfuscated manager package names are
+  crowned as well as the known non-spoofed names. The defconfig also
+  carries `3ff1d0b` (shadow call stack off for Zygisk hooking) and
+  `a426b2d` (mmap_min_addr 4096 and no `cgroup_disable=pressure`).
+  SUSFS struct layout already has the `hlist_node` first (the 6.18
+  upstream layout equivalent to `3aa6c50`); `3f17b76`'s open-redirect
+  bit stays on `i_mapping->flags` because 6.18's `i_state` is a 32-bit
+  `enum inode_state_flags_t` and bit 36 would be out of bounds.
 
 ## TODO
 
