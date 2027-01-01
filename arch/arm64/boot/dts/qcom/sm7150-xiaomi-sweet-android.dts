@@ -16,8 +16,8 @@
 	#size-cells = <0x02>;
 	chassis-type = "handset";
 	qcom,msm-id = <0x16d 0x00>;
-	model = "Xiaomi Redmi Note 10 Pro";
-	compatible = "xiaomi,sweet\0qcom,sm7150";
+	model = "Xiaomi Redmi Note 12 Pro 4G (sweet2)";
+	compatible = "xiaomi,sweet2\0xiaomi,sweet\0qcom,sm7150";
 	qcom,board-id = <0x2e 0x00>;
 
 	vx-smp2p-sleepstate {

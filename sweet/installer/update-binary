@@ -1,5 +1,5 @@
 #!/sbin/sh
-# Linux 6.18 para sweet (SWEET_VERSION) — instalador para recovery (OrangeFox/TWRP)
+# Linux 6.18 para sweet2 (SWEET_VERSION) — instalador para recovery (OrangeFox/TWRP)
 # Escribe boot (kernel 6.18 + DTB + ramdisk de la ROM con los drivers). No toca dtbo:
 # sweet2 conserva su dtbo de ROM (el dtbo de sweet puede cambiar PMIC/carga).
 # Antes respalda boot y dtbo en /sdcard/sweet-618/respaldo.
@@ -22,7 +22,7 @@ abort() {
 }
 
 ui_print " "
-ui_print "Linux 6.18 - Redmi Note 10 Pro (sweet)"
+ui_print "Linux 6.18 - Redmi Note 12 Pro 4G (sweet2)"
 di "Versión SWEET_VERSION, sin root" "Version SWEET_VERSION, no root"
 ROMZ=$(unzip -p "$ZIPFILE" carga/rom 2>/dev/null)
 case "$ROMZ" in
@@ -40,11 +40,8 @@ for p in ro.product.device ro.build.product ro.product.vendor.device ro.boot.hwn
   v=$(getprop $p); [ -n "$v" ] && DEV="$DEV $v"
 done
 case "$DEV" in
-  *sweet*) ;;
-  *) abort "este zip es solo para Redmi Note 10 Pro (sweet/sweetin). Detectado:$DEV" "this zip is only for Redmi Note 10 Pro (sweet/sweetin). Found:$DEV" ;;
-esac
-case "$DEV" in
-  *sweetin*) di "AVISO: sweetin (Pro Max) no está probado; la cámara de 108 MP puede no funcionar." "WARNING: sweetin (Pro Max) is untested; the 108 MP camera may not work." ;;
+  *sweet2*|*sweet_k6a*|*sweet-k6a*|*SWEET2*|*SWEET_K6A*|*SWEET-K6A*) ;;
+  *) abort "este zip es solo para Redmi Note 12 Pro 4G (sweet2/sweet_k6a). Detectado:$DEV" "this zip is only for Redmi Note 12 Pro 4G (sweet2/sweet_k6a). Found:$DEV" ;;
 esac
 [ -n "$(getprop ro.boot.slot_suffix)" ] && abort "dispositivo A/B inesperado" "unexpected A/B device"
 
@@ -99,39 +96,19 @@ $MB unpack $T/boot-actual.img > $T/unpack.txt 2>&1
 SD=/data/media/0; [ -d $SD ] || SD=/sdcard
 R=$SD/sweet-618/respaldo
 RV=$SD/VORTEX-618/respaldo
-sha() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
-# El dtbo del 6.18 no sirve de «original»: con él, el 4.14 de la ROM no arranca.
-# Pasa al reinstalar la ROM, que cambia el boot pero puede dejar el dtbo.
-# Entonces se busca el original en los respaldos anteriores (el más nuevo).
-DN=$(sha $T/carga/dtbo.img)
-dtbo_original() {
-  DO=$T/dtbo-actual.img
-  [ "$(sha $DO)" = "$DN" ] || return 0
-  for f in $R/dtbo-original.img $(ls -d $R/anterior-* 2>/dev/null | sort -r | sed 's|$|/dtbo-original.img|') $RV/dtbo-original.img; do
-    [ -s $f ] && [ "$(sha $f)" != "$DN" ] && { cp $f $T/dtbo-original.img && DO=$T/dtbo-original.img && return 0; }
-  done
-  DO=""; return 0
-}
 RZ=""
 respaldo() {
   [ -d $SD ] || { RZ="no existe $SD (¿/data sin montar?)"; RE="$SD not found (/data not mounted?)"; return 1; }
   mkdir -p $R || { RZ="no se puede escribir en $SD (¿almacenamiento cifrado?)"; RE="cannot write to $SD (encrypted storage?)"; return 1; }
-  dtbo_original
   if [ -f $R/boot-original.img ]; then
     A=$R/anterior-$(date +%Y%m%d-%H%M%S); mkdir -p $A
     mv $R/*.img $R/*.sha256 $R/info.txt $A/ 2>/dev/null
     di "- Copia anterior movida a ${A##*/}" "- Previous copy moved to ${A##*/}"
   fi
   cp $T/boot-actual.img $R/boot-original.img || { RZ="no se pudo copiar boot (¿sin espacio?)"; RE="could not copy boot (no space left?)"; return 1; }
-  if [ -n "$DO" ]; then
-    cp $DO $R/dtbo-original.img || return 1
-    [ $DO = $T/dtbo-actual.img ] || di "- dtbo original recuperado de una copia anterior" "- Original dtbo recovered from an older copy"
-    ( cd $R && sha256sum boot-original.img dtbo-original.img > respaldo.sha256 ) || return 1
-  else
-    ( cd $R && sha256sum boot-original.img > respaldo.sha256 ) || return 1
-    di "- AVISO: el dtbo actual ya es el del 6.18 y no hay copia" "- WARNING: the current dtbo is already the 6.18 one and there is"
-    di "  del original. Para volver atrás necesitarás el dtbo de tu ROM." "  no copy of the original. To go back you need your ROM's dtbo."
-  fi
+  # sweet2: este zip nunca escribe dtbo; se guarda el dtbo actual de la ROM.
+  cp $T/dtbo-actual.img $R/dtbo-original.img || return 1
+  ( cd $R && sha256sum boot-original.img dtbo-original.img > respaldo.sha256 ) || return 1
   OSV=$(sed -nE 's/^OS_VERSION *\[(.*)\]/\1/p' $T/unpack.txt); OSP=$(sed -nE 's/^OS_PATCH_LEVEL *\[(.*)\]/\1/p' $T/unpack.txt)
   { echo "fecha: $(date)"; echo "boot de la ROM: Android $OSV, parche $OSP"; } > $R/info.txt
   ( cd $R && sha256sum -c respaldo.sha256 >/dev/null 2>&1 )

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Linux 6.18 for the Redmi Note 10 Pro (sweet): builds the kernel, the
-# modules, the DTB and the DTBO, and packs the recovery-flashable zip.
+# Linux 6.18 for the Redmi Note 12 Pro 4G (sweet2): builds the kernel, the
+# modules, the DTB and packs the recovery-flashable zip (no DTBO).
 #
 #   ./sweet/build.sh           everything -> out/linux-6.18-sweet-<name>.zip
 #   ./sweet/build.sh kernel    only Image.gz, modules and DTB (no zip)
@@ -203,7 +203,7 @@ install -Dm755 "$TOOLS/vx_nas"  "$RT/vx_red618/bin/vx_nas"
 install -Dm755 "$TOOLS/vx_prop" "$RT/vx_red618/bin/vx_prop"
 install -Dm755 "$TOOLS/vx_tapa" "$RT/vx_red618/bin/vx_tapa"
 install -Dm755 "$TOOLS/vx_pais" "$RT/vx_wifi618/bin/vx_pais"
-echo bd_k6gl.bin > "$RT/vx_wifi618/bdf"
+echo bd_k6agl.bin > "$RT/vx_wifi618/bdf"
 # ath10k firmware descriptor for WCN3990 (linux-firmware
 # ath10k/WCN3990/hw1.0/firmware-5.bin): only firmware features, no code.
 mkdir -p "$RT/vx_wifi618/fw"
