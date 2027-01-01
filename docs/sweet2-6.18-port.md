@@ -103,7 +103,11 @@ backups. Boot first without a charger and with the charge pump disabled.
   the 4.14 sweet2 rails: shared VDDIO on PM6150L GPIO8, macro VDDIO on
   GPIO11, wide VDDA on TLMM GPIO30, front/ultra VDIG on TLMM GPIO3 and
   VDDA on the shared other-rail; the duplicate depth VDDIO regulator is
-  disabled.
+  disabled. The wide S5KHM2 additionally needs PM6150 LDO6 around 1.05 V;
+  that rail only accepts 8 mV steps, so keep a small min/max window
+  (1048000..1096000 uV). An exact 1050000 uV constraint fails with
+  `cam_vdig set voltage failed` and leaves the wide sensor out of the
+  camera list.
 
 - **Root / KernelSU / SUSFS / NoMount:** the 4.14 tree's root stack was
   ported over: `drivers/kernelsu` (KernelSU v3.3.1 fork with dynamic

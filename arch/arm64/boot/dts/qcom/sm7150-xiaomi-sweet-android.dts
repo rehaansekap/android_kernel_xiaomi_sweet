@@ -2377,8 +2377,14 @@
 				pinctrl-names = "cam_default\0cam_suspend";
 				gpio-no-mux = <0x00>;
 				rgltr-load-current = <0x2bf20 0x19a28 0x1d4c0 0x00>;
-				rgltr-max-voltage = <0x1b7740 0x100590 0x2ab980 0x00>;
-				rgltr-min-voltage = <0x1b7740 0x100590 0x2ab980 0x00>;
+				/*
+				 * PM6150 LDO6 is an RPMh regulator with 8 mV steps; an
+				 * exact 1050000 uV constraint is rejected by the
+				 * regulator core. Keep the 4.14 nominal inside a small
+				 * window so it can pick 1048000 uV.
+				 */
+				rgltr-max-voltage = <0x1b7740 0x10b940 0x2ab980 0x00>;
+				rgltr-min-voltage = <0x1b7740 0xffdc0 0x2ab980 0x00>;
 				rgltr-cntrl-support;
 				regulator-names = "cam_vio\0cam_vdig\0cam_vana\0cam_clk";
 				cam_clk-supply = <0x1f4>;
