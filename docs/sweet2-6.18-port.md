@@ -35,6 +35,8 @@ backups. Boot first without a charger and with the charge pump disabled.
 - Disabled `CONFIG_VORTEX_LN8000` and removed the sweet `vx-ln8000` DTS node.
   BQ2597x charge-pump support is still TODO; first boot must be without a
   charger.
+- Installer/build no longer packages or writes sweet's DTBO; sweet2 keeps its
+  ROM DTBO. Boot backup is still taken before writing boot.
 - Changed the Wi-Fi BDF fallback to `bd_k6agl.bin`.
 
 ## TODO
