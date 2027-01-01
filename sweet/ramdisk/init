@@ -11,6 +11,20 @@ $B mount -t proc proc /proc
 $B mount -t sysfs sysfs /sys
 $B mount -t devtmpfs devtmpfs /dev
 log() { echo "<2>sweet_init: $*" > /dev/kmsg; }
+# Debug: guardar el log del kernel en la particion cache. Si el kernel 6.18
+# llega hasta aqui, el archivo aparece aunque luego init falle y vuelva a fastboot.
+guardar_log() {
+  $B mkdir -p /mnt/vxcache 2>/dev/null
+  for dev in /dev/sda33 /dev/block/sda33; do
+    [ -b "$dev" ] || continue
+    if $B mount -t ext4 -o rw "$dev" /mnt/vxcache 2>/dev/null; then
+      $B dmesg > "/mnt/vxcache/$1" 2>/dev/null
+      $B umount /mnt/vxcache 2>/dev/null
+      return 0
+    fi
+  done
+  return 1
+}
 
 # UFS: wait for its 6 LUNs (up to 30 s)
 n=0
@@ -20,6 +34,7 @@ while [ $n -lt 30 ]; do
   $B sleep 1; n=$((n+1))
 done
 log "SWEET_VERSION: $c/6 UFS disks after ${n}s"
+guardar_log vxlog-early.txt
 
 $B sleep 2
 $B insmod /vortex/apcs.ko && log "apcs OK" || log "apcs FAILED"
@@ -60,5 +75,6 @@ fi
 
 $B sleep 2
 log "starting the init of the ROM"
+guardar_log vxlog.txt
 $B umount /dev; $B umount /sys; $B umount /proc
 exec /init.vx-real "$@"
