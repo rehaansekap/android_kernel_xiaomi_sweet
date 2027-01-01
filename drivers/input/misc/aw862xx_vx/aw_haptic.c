@@ -291,7 +291,7 @@ static int awinic_parse_dt(struct device *dev, struct awinic *awinic,
 }
 
 static int
-awinic_i2c_probe(struct i2c_client *i2c, const struct i2c_device_id *id)
+awinic_i2c_probe(struct i2c_client *i2c)
 {
 	struct awinic *awinic;
 	struct input_dev *input_dev;
@@ -372,7 +372,7 @@ awinic_i2c_probe(struct i2c_client *i2c, const struct i2c_device_id *id)
 	}
 	if (gpio_is_valid(awinic->irq_gpio)) {
 		ret = devm_gpio_request_one(&i2c->dev, awinic->irq_gpio,
-			GPIOF_DIR_IN, "awinic_int");
+			GPIOF_IN, "awinic_int");
 		if (ret) {
 			aw_dev_err(&i2c->dev,
 				"%s: int request failed\n", __func__);
@@ -391,10 +391,6 @@ awinic_i2c_probe(struct i2c_client *i2c, const struct i2c_device_id *id)
 		awinic->aw8624 = devm_kzalloc(&i2c->dev,
 					sizeof(struct aw8624), GFP_KERNEL);
 		if (awinic->aw8624 == NULL) {
-			if (gpio_is_valid(awinic->irq_gpio))
-				devm_gpio_free(&i2c->dev, awinic->irq_gpio);
-			if (gpio_is_valid(awinic->reset_gpio))
-				devm_gpio_free(&i2c->dev, awinic->reset_gpio);
 			devm_kfree(&i2c->dev, awinic);
 			awinic = NULL;
 			return -ENOMEM;
@@ -490,10 +486,6 @@ awinic_i2c_probe(struct i2c_client *i2c, const struct i2c_device_id *id)
 		awinic->aw8622x = devm_kzalloc(&i2c->dev, sizeof(struct aw8622x),
 					       GFP_KERNEL);
 		if (awinic->aw8622x == NULL) {
-			if (gpio_is_valid(awinic->irq_gpio))
-				devm_gpio_free(&i2c->dev, awinic->irq_gpio);
-			if (gpio_is_valid(awinic->reset_gpio))
-				devm_gpio_free(&i2c->dev, awinic->reset_gpio);
 			devm_kfree(&i2c->dev, awinic);
 			awinic = NULL;
 			return -ENOMEM;
@@ -632,11 +624,7 @@ err_aw8624_parse_dt:
 	}
 
 err_id:
-	if (gpio_is_valid(awinic->irq_gpio))
-		devm_gpio_free(&i2c->dev, awinic->irq_gpio);
 err_irq_gpio_request:
-	if (gpio_is_valid(awinic->reset_gpio))
-		devm_gpio_free(&i2c->dev, awinic->reset_gpio);
 err_reset_gpio_request:
 err_parse_dt:
 	devm_kfree(&i2c->dev, awinic);
@@ -657,10 +645,6 @@ static void awinic_i2c_remove(struct i2c_client *i2c)
 
 		devm_free_irq(&i2c->dev, gpio_to_irq(awinic->aw8624->irq_gpio),
 			      awinic->aw8624);
-		if (gpio_is_valid(awinic->aw8624->irq_gpio))
-			devm_gpio_free(&i2c->dev, awinic->aw8624->irq_gpio);
-		if (gpio_is_valid(awinic->aw8624->reset_gpio))
-			devm_gpio_free(&i2c->dev, awinic->aw8624->reset_gpio);
 		if (awinic->aw8624 != NULL) {
 			flush_workqueue(awinic->aw8624->work_queue);
 			destroy_workqueue(awinic->aw8624->work_queue);
