@@ -1133,10 +1133,6 @@
 			};
 		};
 
-		vx-ln8000 {
-			compatible = "vortex,ln8000";
-		};
-
 		thermal-message {
 			board-sensor = "VIRTUAL-SENSOR";
 		};
@@ -3907,116 +3903,155 @@
 				phandle = <0x130>;
 
 				aw8624_haptic@5a {
-					vib_rtp_time = <0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x1e 0x28 0x32 0x3c 0x46 0x50 0x5a 0x64 0x6e 0x78 0x82 0x8c 0x96 0xa0 0xaa 0xb4 0xbe 0xc8 0xd2 0xdc 0xe6 0xf0 0xfa 0x104 0x10e 0x118 0x122 0x12c 0x136 0x140 0x14a 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14 0x14>;
-					vib_effect_max = <0xaa>;
-					vib_effect_id_boundary = <0x0a>;
-					vib_bstdbg = <0x30 0xeb 0xd4 0x00 0x00 0x00>;
-					vib_r_spare = <0x68>;
-					vib_gain_flag = <0x01>;
-					vib_func_parameter1 = <0x01>;
-					vib_tset = <0x11>;
-					vib_td_brake = <0xa6e0 0xa6e0 0xa6e0>;
-					vib_wavloop = <0x00 0x06 0x01 0x0f 0x00 0x00 0x00 0x00 0x00 0x00>;
-					vib_wavseq = <0x00 0x01 0x01 0x02 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00>;
-					vib_sw_brake = <0x2c>;
-					vib_bemf_config = <0x00 0x08 0x03 0xf8>;
-					vib_f0_trace_parameter = <0x09 0x05 0x01 0x0f>;
-					vib_brake_cont_config = <0x01 0x01 0x5a 0x2a 0x14 0x05 0x02 0x02 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00>;
-					vib_brake_ram_config = <0x01 0x01 0x5a 0x3c 0x14 0x03 0x01 0x03 0x01 0x01 0x5a 0x3c 0x1e 0x05 0x01 0x03 0x00 0x00 0x32 0x28 0x19 0x00 0x05 0x03>;
-					vib_duration_time = <0x0f 0x3c 0x00 0x00 0x00>;
-					vib_f0_coeff = <0x104>;
-					vib_cont_num_brk = <0x03>;
-					vib_cont_zc_thr = <0x8f8>;
-					vib_cont_td = <0xf06c>;
-					vib_cont_drv_lvl_ov = <0x9b>;
-					vib_cont_drv_lev = <0x6a>;
-					vib_f0_cali_percen = <0x07>;
-					vib_f0_pre = <0x802>;
-					irq-gpio = <0xaf 0x0a 0x00>;
-					reset-gpio = <0x43 0x04 0x00>;
-					reg = <0x5a>;
-					compatible = "awinic,aw8624_haptic";
-
-					wf_9 {
-						qcom,wf-play-rate-us = <0x4e20>;
-						qcom,wf-brake-pattern = <0x2010000>;
-						qcom,wf-pattern = [3e 3e];
-						qcom,wf-vmax-mv = <0xe10>;
-						qcom,effect-id = <0x09>;
-					};
-
-					wf_8 {
-						qcom,wf-play-rate-us = <0x4e20>;
-						qcom,wf-brake-pattern = <0x2010000>;
-						qcom,wf-pattern = [3e 3e];
-						qcom,wf-vmax-mv = <0xe10>;
-						qcom,effect-id = <0x08>;
-					};
-
-					wf_7 {
-						qcom,wf-play-rate-us = <0x4e20>;
-						qcom,wf-brake-pattern = <0x2010000>;
-						qcom,wf-pattern = [3e 3e];
-						qcom,wf-vmax-mv = <0xe10>;
-						qcom,effect-id = <0x07>;
-					};
-
-					wf_6 {
-						qcom,wf-play-rate-us = <0x4e20>;
-						qcom,wf-brake-pattern = <0x2010000>;
-						qcom,wf-pattern = [3e 3e];
-						qcom,wf-vmax-mv = <0xe10>;
-						qcom,effect-id = <0x06>;
-					};
-
-					wf_5 {
-						qcom,wf-play-rate-us = <0x4e20>;
-						qcom,wf-brake-pattern = <0x3030100>;
-						qcom,wf-pattern = [7e 7e 7e];
-						qcom,wf-vmax-mv = <0xe10>;
-						qcom,effect-id = <0x05>;
-					};
-
-					wf_4 {
-						qcom,wf-play-rate-us = <0x6d60>;
-						qcom,wf-brake-pattern = <0x2010000>;
-						qcom,wf-pattern = [3e 3e];
-						qcom,wf-vmax-mv = <0xe10>;
-						qcom,effect-id = <0x04>;
-					};
-
-					wf_3 {
-						qcom,wf-play-rate-us = <0x4e20>;
-						qcom,wf-brake-pattern = <0x2010000>;
-						qcom,wf-pattern = [3e 3e];
-						qcom,wf-vmax-mv = <0xe10>;
-						qcom,effect-id = <0x03>;
-					};
-
-					wf_2 {
-						qcom,wf-play-rate-us = <0x4e20>;
-						qcom,wf-brake-pattern = <0x2010000>;
-						qcom,wf-pattern = [7e 3e];
-						qcom,wf-vmax-mv = <0xe10>;
-						qcom,effect-id = <0x02>;
-					};
-
-					wf_1 {
-						qcom,wf-play-rate-us = <0x4e20>;
-						qcom,wf-brake-pattern = <0x3010000>;
-						qcom,wf-pattern = [7e 3e];
-						qcom,wf-vmax-mv = <0xe10>;
-						qcom,effect-id = <0x01>;
-					};
-
-					wf_0 {
-						qcom,wf-play-rate-us = <0x4e20>;
-						qcom,wf-brake-pattern = <0x2010000>;
-						qcom,wf-pattern = [3e 3e];
-						qcom,wf-vmax-mv = <0xe10>;
-						qcom,effect-id = <0x00>;
-					};
-				};
+		compatible = "awinic,awinic_haptic";
+		reg = <0x5A>;
+		aw8622x_i2c_addr = < 0x58 >;
+		reset-gpio = <0x43 0x04 0x00>;
+		irq-gpio = <0xaf 0x0a 0x00>;
+		/*---------------------aw8624_dts_info---------------------*/
+		aw8624_vib_f0_pre = < 2050 >;
+		aw8624_vib_f0_cali_percen = < 7 >;
+		aw8624_vib_cont_drv_lev = < 106 >;
+		aw8624_vib_cont_drv_lvl_ov = < 155 >;
+		aw8624_vib_cont_td = < 0xF06C >;
+		aw8624_vib_cont_zc_thr = < 0x08F8 >;
+		aw8624_vib_cont_num_brk = < 3 >;
+		aw8624_vib_f0_coeff = < 260 >; /*Don't modify it*/
+		aw8624_vib_duration_time = < 15 60 0 0 0 >;
+		aw8624_vib_brake_ram_config = < 1 1 90 60 20 3 1 3 1 1 90 60 30 5 1 3 0 0 50 40 25 0 5 3 >;
+		aw8624_vib_brake_cont_config = < 1 1 90 42 20 5 2 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 >;
+		aw8624_vib_f0_trace_parameter = < 9 5 1 15 >;
+		aw8624_vib_bemf_config = < 0 8 3 0xf8 >;
+		aw8624_vib_sw_brake = < 0x2c >;
+		aw8624_vib_wavseq = < 0 1 1 2 0 0 0 0 0 0 0 0 0 0 0 0 >; /*wavseq1-seq8 0x07-0x0E*/
+		aw8624_vib_wavloop = < 0 6 1 15 0 0 0 0 0 0>;/*loop1-mainloog 0x0f-0x13*/
+		aw8624_vib_td_brake = < 42720 42720 42720 >; /*level0 level1 level2*/
+		aw8624_vib_tset = < 0x11 >;
+		aw8624_vib_func_parameter1 = < 1 >;
+		aw8624_vib_gain_flag = < 1 >;
+		aw8624_vib_r_spare = < 0x68 >;
+		aw8624_vib_bstdbg = < 0x30 0xeb 0xd4 0 0 0 >;
+		/*---------------------aw8622x_dts_info---------------------*/
+		aw8622x_vib_mode = < 0 >; /* mode: RAM mode->0; CONT mode->1 */
+		aw8622x_vib_f0_pre = < 2050 >;
+		aw8622x_vib_f0_cali_percen = < 7 >;
+		aw8622x_vib_cont_drv1_lvl = < 0x7F >;
+		aw8622x_vib_cont_drv2_lvl = < 0x3A >;
+		aw8622x_vib_cont_brk_time = < 0x06 >;
+		aw8622x_vib_cont_tset = < 0x06 >;
+		aw8622x_vib_cont_bemf_set = < 0x02 >;
+		aw8622x_vib_cont_drv_width = < 0x56 >;
+		aw8622x_vib_cont_wait_num = < 0x06 >;
+		aw8622x_vib_cont_brk_gain = < 0x08 >;
+		aw8622x_vib_cont_drv1_time = < 0x08 >;
+		aw8622x_vib_cont_drv2_time = < 0x14 >;
+		aw8622x_vib_cont_track_margin = < 0x0F >;
+		aw8622x_vib_sine_array = < 0x05 0xB2 0xFF 0xEF >; /* SIN_H SIN_L COS_H COS_L*/
+		aw8622x_vib_d2s_gain = < 0x05 >;
+		aw8622x_vib_prctmode = < 0x2D 0x3E 0x3F >;
+		/*---------------------common_dts_info---------------------*/
+		vib_effect_id_boundary = < 10 >;
+		vib_effect_max = < 170 >;
+		vib_rtp_time = < 20 20 20 20 20 20 20 20 20 30
+				 40 50 60 70 80 90 100 110 120 130
+				 140 150 160 170 180 190 200 210 220 230
+				 240 250 260 270 280 290 300 310 320 330
+				 20 20 20 20 20 20 20 20 20 20
+				 20 20 20 20 20 20 20 20 20 20
+				 20 20 20 20 20 20 20 20 20 20
+				 20 20 20 20 20 20 20 20 20 20
+				 20 20 20 20 20 20 20 20 20 20
+				 20 20 20 20 20 20 20 20 20 20
+				 20 20 20 20 20 20 20 20 20 20
+				 20 20 20 20 20 20 20 20 20 20
+				 20 20 20 20 20 20 20 20 20 20
+				 20 20 20 20 20 20 20 20 20 20
+				 20 20 20 20 20 20 20 20 20 20
+				 20 20 20 20 20 20 20 20 20 20
+				 20 20 20 20 20 20 20 20 20 20
+				 20 20 20 20 20 >;
+		status = "okay";
+		wf_0 {
+			/*CLICK*/
+			qcom,effect-id = <0>;
+			qcom,wf-vmax-mv = <3600>;
+			qcom,wf-pattern = [3e 3e];
+			qcom,wf-brake-pattern = [02 01 00 00];
+			qcom,wf-play-rate-us = <20000>;
+		};
+		wf_1 {
+			/*DOUBLE CLICK*/
+			qcom,effect-id = <1>;
+			qcom,wf-vmax-mv = <3600>;
+			qcom,wf-pattern = [7e 3e];
+			qcom,wf-brake-pattern = [03 01 00 00];
+			qcom,wf-play-rate-us = <20000>;
+		};
+		wf_2 {
+			/*TICK*/
+			qcom,effect-id = <2>;
+			qcom,wf-vmax-mv = <3600>;
+			qcom,wf-pattern = [7e 3e];
+			qcom,wf-brake-pattern = [02 01 00 00];
+			qcom,wf-play-rate-us = <20000>;
+		};
+		wf_3 {
+			/*THUD*/
+			qcom,effect-id = <3>;
+			qcom,wf-vmax-mv = <3600>;
+			qcom,wf-pattern = [3e 3e];
+			qcom,wf-brake-pattern = [02 01 00 00];
+			qcom,wf-play-rate-us = <20000>;
+		};
+		wf_4 {
+			/*POP*/
+			qcom,effect-id = <4>;
+			qcom,wf-vmax-mv = <3600>;
+			qcom,wf-pattern = [3e 3e];
+			qcom,wf-brake-pattern = [02 01 00 00];
+			qcom,wf-play-rate-us = <28000>;
+		};
+		wf_5 {
+			/*HEAVY CLICK*/
+			qcom,effect-id = <5>;
+			qcom,wf-vmax-mv = <3600>;
+			qcom,wf-pattern = [7e 7e 7e];
+			qcom,wf-brake-pattern = [03 03 01 00];
+			qcom,wf-play-rate-us = <20000>;
+		};
+		wf_6 {
+			/*id 6*/
+			qcom,effect-id = <6>;
+			qcom,wf-vmax-mv = <3600>;
+			qcom,wf-pattern = [3e 3e];
+			qcom,wf-brake-pattern = [02 01 00 00];
+			qcom,wf-play-rate-us = <20000>;
+		};
+		wf_7 {
+			/*id 7*/
+			qcom,effect-id = <7>;
+			qcom,wf-vmax-mv = <3600>;
+			qcom,wf-pattern = [3e 3e];
+			qcom,wf-brake-pattern = [02 01 00 00];
+			qcom,wf-play-rate-us = <20000>;
+		};
+		wf_8 {
+			/*id 8*/
+			qcom,effect-id = <8>;
+			qcom,wf-vmax-mv = <3600>;
+			qcom,wf-pattern = [3e 3e];
+			qcom,wf-brake-pattern = [02 01 00 00];
+			qcom,wf-play-rate-us = <20000>;
+		};
+		wf_9 {
+			/*id 9*/
+			qcom,effect-id = <9>;
+			qcom,wf-vmax-mv = <3600>;
+			qcom,wf-pattern = [3e 3e];
+			qcom,wf-brake-pattern = [02 01 00 00];
+			qcom,wf-play-rate-us = <20000>;
+		};
+	};
 
 				wl2866d@28 {
 					en-gpio = <0x43 0x1e 0x00>;

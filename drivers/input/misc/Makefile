@@ -98,3 +98,4 @@ obj-$(CONFIG_INPUT_IDEAPAD_SLIDEBAR)	+= ideapad_slidebar.o
 obj-$(CONFIG_VORTEX_FPC1020)	+= vx_fpc1020/
 obj-$(CONFIG_VORTEX_FORTSENSE)	+= vx_fortsense/
 obj-$(CONFIG_VORTEX_AW8624)	+= aw8624_vx/
+obj-$(CONFIG_VORTEX_AW862XX)	+= aw862xx_vx/

@@ -1,0 +1,4 @@
+# sweet2: AW862XX haptic (AW8622X/AW8624), portado del 4.14
+obj-$(CONFIG_VORTEX_AW862XX) += aw862xx_vx.o
+aw862xx_vx-y := aw_haptic.o aw8624.o aw8622x.o
+ccflags-y += -Wno-error

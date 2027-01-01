@@ -17,7 +17,7 @@ sin_cnss
 F=/dev/vxfw/ath10k/WCN3990/hw1.0
 mkdir -p $F
 cp $MODDIR/fw/firmware-5.bin $F/
-B=$(cat $MODDIR/bdf 2>/dev/null); [ -n "$B" ] || B=bd_k6gl.bin
+B=$(cat $MODDIR/bdf 2>/dev/null); [ -n "$B" ] || B=bd_k6agl.bin
 cp /vendor/firmware_mnt/image/$B $F/board.bin && echo "BDF $B"
 chmod -R 755 /dev/vxfw
 chcon -R u:object_r:vendor_firmware_file:s0 /dev/vxfw

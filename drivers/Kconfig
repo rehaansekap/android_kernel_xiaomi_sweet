@@ -293,6 +293,14 @@ config VORTEX_AW8624
 	  Pide aw8624_haptic.bin y aw8624_rtp.bin por uevent: ueventd los sirve
 	  desde /vendor/firmware, como en el 4.14.
 
+config VORTEX_AW862XX
+	tristate "Motor de vibración Awinic AW8622X/AW8624 (sweet2)"
+	depends on I2C && INPUT
+	help
+	  Driver AW862XX portado del 4.14 de sweet2. Detecta AW8622X
+	  (AW86224_5) o AW8624 por chip id y pide aw8622x_haptic.bin /
+	  aw8622x_rtp.bin por uevent desde /vendor/firmware.
+
 endmenu
 
 endmenu
