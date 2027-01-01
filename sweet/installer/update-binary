@@ -36,11 +36,19 @@ di "fotos ni ajustes." "apps, photos and settings are not touched."
 # 1. Dispositivo
 paso 1 "Mirando el modelo y el tipo de ROM..." "Checking the phone model and ROM type..."
 DEV=""
-for p in ro.product.device ro.build.product ro.product.vendor.device ro.boot.hwname; do
+for p in ro.product.device ro.build.product ro.product.vendor.device ro.boot.hwname \
+         ro.product.product.device ro.product.system.device ro.product.odm.device \
+         ro.product.model ro.product.vendor.model ro.product.odm.model ro.product.system.model \
+         ro.product.product.model ro.product.vendor.marketname ro.boot.board_id; do
   v=$(getprop $p); [ -n "$v" ] && DEV="$DEV $v"
 done
+# OrangeFox sweet puede reportar ro.product.device=sweet aunque el telefono sea
+# sweet2; por eso tambien se aceptan los identificadores reales de sweet2:
+# modelo 2209116AG, marketname "Redmi Note 12 Pro 4g", product.device sweet_k6a
+# y board_id S88206AA1. Un sweet real no tiene ninguno de estos.
 case "$DEV" in
-  *sweet2*|*sweet_k6a*|*sweet-k6a*|*SWEET2*|*SWEET_K6A*|*SWEET-K6A*) ;;
+  *sweet2*|*sweet_k6a*|*sweet-k6a*|*SWEET2*|*SWEET_K6A*|*SWEET-K6A*|\
+  *2209116AG*|*Note\ 12\ Pro\ 4g*|*Note\ 12\ Pro\ 4G*|*S88206AA1*) ;;
   *) abort "este zip es solo para Redmi Note 12 Pro 4G (sweet2/sweet_k6a). Detectado:$DEV" "this zip is only for Redmi Note 12 Pro 4G (sweet2/sweet_k6a). Found:$DEV" ;;
 esac
 [ -n "$(getprop ro.boot.slot_suffix)" ] && abort "dispositivo A/B inesperado" "unexpected A/B device"
