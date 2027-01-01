@@ -74,7 +74,16 @@ backups. Boot first without a charger and with the charge pump disabled.
   interrupt. With L11 the chip powered from the wrong rail and never
   answered on I2C (`goodix-gtx8 7-005d: no contesta ... failed power
   on`, probe `-22`), so touch was dead. The DTS now points AVDD to L7
-  and uses `IRQ_TYPE_EDGE_FALLING`.
+  and uses `IRQ_TYPE_EDGE_FALLING`; the reset/IRQ pinctrl states also
+  declare `function = "gpio"` explicitly.
+- **Touch coordinate range:** with the probe fixed the input device
+  registered, but `/proc/bus/input/devices` showed raw coordinates
+  outside the declared range (`ABS_X value 5611, max 1079`; `ABS_Y
+  value 16540, max 2399`). The 4.14 node declares `panel-max-x = 8639`,
+  `panel-max-y = 19199` and lets Android scale raw ABS coordinates to
+  the 1080x2400 display. The 6.18 DTS had `touchscreen-size-x/y =
+  1080/2400`, so `touchscreen_parse_properties()` exposed the wrong
+  range and the events were discarded/clamped. Set them to 8640x19200.
 
 - **Root / KernelSU / SUSFS / NoMount:** the 4.14 tree's root stack was
   ported over: `drivers/kernelsu` (KernelSU v3.3.1 fork with dynamic

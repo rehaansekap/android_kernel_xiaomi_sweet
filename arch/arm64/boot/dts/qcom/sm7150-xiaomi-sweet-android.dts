@@ -3809,8 +3809,16 @@
 					reset-gpios = <0x43 0x08 0x01>;
 					avdd-supply = <0x19b>;
 					vddio-supply = <0x5c>;
-					touchscreen-size-x = <0x438>;
-					touchscreen-size-y = <0x960>;
+					/*
+					 * sweet2: el panel reporta coordenadas
+					 * crudas 0..8639 x 0..19199 (panel-max-x/y
+					 * del kernel 4.14). Android escala el rango
+					 * ABS hacia 1080x2400 usando estos max; si
+					 * se declara 1080x2400 los eventos crudos
+					 * quedan fuera de rango.
+					 */
+					touchscreen-size-x = <8640>;
+					touchscreen-size-y = <19200>;
 					phandle = <0x12b>;
 				};
 			};
