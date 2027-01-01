@@ -5246,6 +5246,7 @@
 
 			ts-reset-active-state {
 				pins = "gpio8";
+				function = "gpio";
 				drive-strength = <0x08>;
 				bias-pull-up;
 				phandle = <0x159>;
@@ -5254,12 +5255,14 @@
 			ts-reset-suspend-state {
 				bias-pull-down;
 				pins = "gpio8";
+				function = "gpio";
 				drive-strength = <0x02>;
 				phandle = <0x15a>;
 			};
 
 			ts-int-active-state {
 				pins = "gpio9";
+				function = "gpio";
 				drive-strength = <0x08>;
 				bias-pull-up;
 				phandle = <0x15b>;
@@ -5268,6 +5271,7 @@
 			ts-int-suspend-state {
 				bias-pull-down;
 				pins = "gpio9";
+				function = "gpio";
 				drive-strength = <0x02>;
 				phandle = <0x15c>;
 			};
