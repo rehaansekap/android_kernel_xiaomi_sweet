@@ -148,11 +148,12 @@
 
 	/* Speaker */
         speaker_amp: audio-codec@34 {
-		/* sweet2: FS1815. Driver pendiente; nodo desactivado. */
+		/* sweet2: FourSemi FS1815 speaker smart PA */
 		compatible = "foursemi,fs16xx";
 		reg = <0x34>;
-		status = "disabled";
+		status = "okay";
 
+		fsm,rst-gpio = <&tlmm 64 0>;
 		reset-gpios = <&tlmm 64 GPIO_ACTIVE_HIGH>;
 		irq-gpio = <&tlmm 93 GPIO_ACTIVE_HIGH>;
 
@@ -168,11 +169,12 @@
 
 	/* Microphone */
 	mic_amp: audio-codec@35 {
-		/* sweet2: FS1815 inferior; driver pendiente, nodo desactivado. */
+		/* sweet2: FourSemi FS1815 secondary smart PA */
 		compatible = "foursemi,fs16xx";
 		reg = <0x35>;
-		status = "disabled";
+		status = "okay";
 
+		fsm,rst-gpio = <&tlmm 72 0>;
 		reset-gpios = <&tlmm 72 GPIO_ACTIVE_HIGH>;
 		irq-gpio = <&tlmm 56 GPIO_ACTIVE_HIGH>;
 

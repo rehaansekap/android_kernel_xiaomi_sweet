@@ -18,6 +18,11 @@
 
 #define MI2S_BCLK_RATE		1536000
 
+#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
+extern void fsm_speaker_onn(void);
+extern void fsm_speaker_off(void);
+#endif
+
 /*
  * sweet (sweet): el MI2S primario de los AW88263S va a 96 kHz, 2 canales y
  * 24 bits en ranuras de 32 (BCLK 6,144 MHz), como en el 4.14: sm6150.c empieza
@@ -156,6 +161,9 @@ static int sm8250_snd_startup(struct snd_pcm_substream *substream)
 			vx_mi2s_bclk(), SNDRV_PCM_STREAM_PLAYBACK);
 		snd_soc_dai_set_fmt(cpu_dai, fmt);
 		snd_soc_dai_set_fmt(codec_dai, codec_dai_fmt);
+#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
+		fsm_speaker_onn();
+#endif
 		break;
 	case SECONDARY_MI2S_RX:
 		codec_dai_fmt |= SND_SOC_DAIFMT_NB_NF | SND_SOC_DAIFMT_I2S;
@@ -190,6 +198,11 @@ static void sm8250_snd_shutdown(struct snd_pcm_substream *substream)
 	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
 	struct sm8250_snd_data *data = snd_soc_card_get_drvdata(rtd->card);
 	int clk_id, i = vx_mi2s_idx(cpu_dai->id, &clk_id);
+
+#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
+	if (cpu_dai->id == PRIMARY_MI2S_RX)
+		fsm_speaker_off();
+#endif
 
 	if (i >= 0 && data->mi2s_clk_count[i] && --data->mi2s_clk_count[i] == 0)
 		snd_soc_dai_set_sysclk(cpu_dai, clk_id, 0,

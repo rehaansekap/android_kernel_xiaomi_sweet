@@ -1290,6 +1290,14 @@ config SND_SOC_FS210X
 	  Digital Input Class-D Power Amplifiers with Enhanced Signal Processing.
 	  The amplifiers support I2C and I2S/TDM.
 
+config SND_SOC_FS1815
+	tristate 'FourSemi FS1815 smart speaker amplifier'
+	depends on I2C
+	help
+	  Enable support for the FourSemi FS1815 smart speaker amplifier used
+	  on Xiaomi sweet2.  The amplifier is controlled over I2C and the
+	  audio data goes through the primary MI2S link.
+
 config SND_SOC_GTM601
 	tristate 'GTM601 UMTS modem audio codec'
 

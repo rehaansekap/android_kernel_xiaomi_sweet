@@ -121,6 +121,15 @@ backups. Boot first without a charger and with the charge pump disabled.
   config for video and 108MP modes. `cam_actuator_power_up()` now falls
   back to the built-in single `SENSOR_VAF` power sequence when the
   user-supplied sequence is invalid.
+- **Audio (FS1815):** the FS1815 smart PA driver from the 4.14 techpack
+  was ported as `sound/soc/codecs/fs1815/` (`CONFIG_SND_SOC_FS1815=y`).
+  It is an I2C smart-PA driver, not a normal ASoC codec: the primary MI2S
+  link keeps the dummy codec, and `sm8250_snd_startup()` now calls
+  `fsm_speaker_onn()` / `fsm_speaker_off()` for `PRIMARY_MI2S_RX`. The
+  `i2c4` nodes at `0x34`/`0x35` are enabled again and use `fsm,rst-gpio`
+  (TLMM 64/72). The driver uses the vendor firmware `fs1815.fsm`.
+  The 6.18 port needed the newer I2C `probe`/`remove` signatures,
+  `request_firmware_nowait(..., true, ...)` and the component control API.
 
 - **Root / KernelSU / SUSFS / NoMount:** the 4.14 tree's root stack was
   ported over: `drivers/kernelsu` (KernelSU v3.3.1 fork with dynamic
