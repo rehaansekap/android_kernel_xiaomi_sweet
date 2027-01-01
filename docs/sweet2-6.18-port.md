@@ -107,7 +107,11 @@ backups. Boot first without a charger and with the charge pump disabled.
   that rail only accepts 8 mV steps, so keep a small min/max window
   (1048000..1096000 uV). An exact 1050000 uV constraint fails with
   `cam_vdig set voltage failed` and leaves the wide sensor out of the
-  camera list.
+  camera list. The wide sensor's S5KHM2 calibration EEPROM is read as an
+  8542-byte block; the camera driver capped single CCI transfers at
+  8192 bytes, so `cam_eeprom_read_memory()` returned `-14`, and CamX then
+  crashed in `HwEnvironment::InitCaps()`. Raise `I2C_REG_DATA_MAX` and
+  `CCI_I2C_MAX_READ` to 16 KiB.
 
 - **Root / KernelSU / SUSFS / NoMount:** the 4.14 tree's root stack was
   ported over: `drivers/kernelsu` (KernelSU v3.3.1 fork with dynamic
