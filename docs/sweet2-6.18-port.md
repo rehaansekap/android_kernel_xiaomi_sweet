@@ -35,8 +35,18 @@ backups. Boot first without a charger and with the charge pump disabled.
 - Disabled `CONFIG_VORTEX_LN8000` and removed the sweet `vx-ln8000` DTS node.
   BQ2597x charge-pump support is still TODO; first boot must be without a
   charger.
-- Installer/build no longer packages or writes sweet's DTBO; sweet2 keeps its
-  ROM DTBO. Boot backup is still taken before writing boot.
+- Installer/build no longer packages or writes sweet's DTBO. Because the ROM's
+  sweet2 DTBO overlays 4.14 labels that the 6.18 DTB no longer has (and ABL falls
+  back to fastboot when `fdt_overlay_apply` fails), the build now creates a
+  **neutral sweet2 DTBO** (`sweet/dtbo/sweet2-dtbo.dts`, marker
+  `sweet2-neutral1`): only `qcom,msm-id`/`qcom,board-id`, model/compatible and a
+  harmless `&soc` property. It contains no charger/thermal/regulator/PMIC
+  values. The installer backs up boot and DTBO, verifies the neutral marker and
+  rejects forbidden symbols, writes boot and then DTBO, and restores both on a
+  write failure.
+- The boot image header was verified: sweet2 uses a separate `dtb` section
+  (`dtb_size` at offset 1648), not an appended kernel DTB. The 6.18 boot carries
+  its own `dtb`; no `kernel_dtb` replacement is required.
 - Changed the Wi-Fi BDF fallback to `bd_k6agl.bin`.
 
 ## TODO

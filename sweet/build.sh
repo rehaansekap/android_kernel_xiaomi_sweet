@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Linux 6.18 for the Redmi Note 12 Pro 4G (sweet2): builds the kernel, the
-# modules, the DTB and packs the recovery-flashable zip (no DTBO).
+# modules, the DTB and a device-specific neutral DTBO, and packs the
+# recovery-flashable zip.
 #
 #   ./sweet/build.sh           everything -> out/linux-6.18-sweet-<name>.zip
 #   ./sweet/build.sh kernel    only Image.gz, modules and DTB (no zip)
@@ -42,7 +43,7 @@ export LIBCLANG_PATH=$CLANG/lib
 export KBUILD_BUILD_USER=${KBUILD_BUILD_USER:-sweet}
 export KBUILD_BUILD_HOST=${KBUILD_BUILD_HOST:-linux}
 CROSS=${CROSS_COMPILE_ARM64:-aarch64-linux-gnu-}
-for t in ${CROSS}gcc zip cpio bc bison flex python3; do
+for t in ${CROSS}gcc zip cpio bc bison flex python3 dtc mkdtimg; do
 	command -v "$t" >/dev/null || die "missing host tool $t (see README.md)"
 done
 
@@ -226,8 +227,19 @@ for f in $GPU_FW; do cp "$FW/$f" "$R/lib/firmware/"; done
 # Boot image parts.
 cp "$K/arch/arm64/boot/Image.gz" "$C/kernel"
 cp "$K/arch/arm64/boot/dts/qcom/sm7150-xiaomi-sweet-android.dtb" "$C/dtb"
-# sweet2: NO se genera ni empaqueta el dtbo de sweet. El instalador conserva
-# el dtbo de la ROM sweet2; usar un dtbo de sweet puede tocar PMIC/carga.
+# sweet2: dtbo NEUTRO y propio de sweet2. Sustituye al dtbo de la ROM (que
+# apunta a etiquetas de 4.14 que el DTB 6.18 ya no tiene y hace que ABL caiga a
+# fastboot). No lleva valores de carga, térmicos, reguladores ni PMIC; no es el
+# dtbo de sweet.
+grep -qiE 'fcc|max-ua|fv-|thermal|regulator|pm6150|bq2597|ln8000|charger|battery|microvolt|microamp|L7C' \
+	"$V/dtbo/sweet2-dtbo.dts" && die "sweet2-dtbo.dts no es neutro: contiene propiedades de carga/térmicas"
+dtc -q -I dts -O dtb -o "$OUT/sweet2-dtbo.dtbo" "$V/dtbo/sweet2-dtbo.dts"
+mkdtimg create "$C/dtbo.img" --page_size=4096 "$OUT/sweet2-dtbo.dtbo" >/dev/null
+truncate -s 33554432 "$C/dtbo.img"
+grep -aq 'sweet2-neutral1' "$C/dtbo.img" || die "el dtbo sweet2 no lleva la marca neutral"
+for s in pm6150_charger pm6150_qg thermal_zones qcom,fcc qcom,fv L7C bq2597 ln8000 'Redmi Note 10' sweet-neutral; do
+	grep -aq "$s" "$C/dtbo.img" && die "el dtbo sweet2 contiene un símbolo prohibido: $s"
+done
 cp "$V/config/cmdline" "$C/cmdline"
 [ "$ROM" = aosp ] || sed -i 's/$/ vortex.miui=1/' "$C/cmdline"
 echo "$ROM" > "$C/rom"

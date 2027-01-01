@@ -1,7 +1,10 @@
 #!/sbin/sh
 # Linux 6.18 para sweet2 (SWEET_VERSION) — instalador para recovery (OrangeFox/TWRP)
-# Escribe boot (kernel 6.18 + DTB + ramdisk de la ROM con los drivers). No toca dtbo:
-# sweet2 conserva su dtbo de ROM (el dtbo de sweet puede cambiar PMIC/carga).
+# Escribe boot (kernel 6.18 + DTB + ramdisk de la ROM con los drivers) y un
+# dtbo NEUTRO propio de sweet2 (solo board-id/msm-id y una propiedad inocua).
+# El dtbo de la ROM no sirve con el DTB 6.18: ABL no puede aplicar sus overlays
+# de 4.14 y cae a fastboot. Este dtbo no lleva valores de carga, térmicos,
+# reguladores ni PMIC, y no es el dtbo de sweet.
 # Antes respalda boot y dtbo en /sdcard/sweet-618/respaldo.
 OUTFD=/proc/self/fd/$2
 ZIPFILE=$3
@@ -30,7 +33,8 @@ case "$ROMZ" in
   *) ROMZ=aosp; di "Para ROMs AOSP y ports con vendor AOSP" "For AOSP ROMs and AOSP-vendor ports" ;;
 esac
 ui_print "-------------------------------------------------"
-di "Cambia el kernel (boot). El dtbo de tu ROM se conserva." "It replaces the kernel (boot). Your ROM's dtbo is kept."
+di "Cambia el kernel (boot) y el dtbo neutro de sweet2." "It replaces the kernel (boot) and sweet2's neutral dtbo."
+di "El dtbo neutro no lleva valores de carga ni térmicos." "The neutral dtbo carries no charging or thermal values."
 di "fotos ni ajustes." "apps, photos and settings are not touched."
 
 # 1. Dispositivo
@@ -90,8 +94,16 @@ paso 2 "Comprobando que el zip no esté dañado..." "Checking that the zip is no
 T=/tmp/vx618; rm -rf $T; mkdir -p $T; cd $T
 unzip -o "$ZIPFILE" 'tools/*' 'carga/*' SHA256SUMS -d $T >/dev/null 2>&1 || abort "no puedo extraer el zip" "cannot extract the zip"
 sha256sum -c SHA256SUMS >/dev/null 2>&1 || abort "el zip está dañado (SHA256 no coincide): descárgalo otra vez" "the zip is damaged (SHA256 mismatch): download it again"
-# sweet2: rechazar cualquier zip que traiga el dtbo de sweet.
-[ ! -e $T/carga/dtbo.img ] || abort "el zip trae dtbo.img de sweet; no se flashea en sweet2" "zip contains sweet's dtbo.img; refusing to flash on sweet2"
+# sweet2: el zip debe traer el dtbo NEUTRO de sweet2, nunca el de sweet ni el
+# de la ROM (sus overlays de 4.14 no aplican sobre el DTB 6.18).
+DTBON=$T/carga/dtbo.img
+has() { grep -a -q "$1" "$2" 2>/dev/null || grep -q "$1" "$2" 2>/dev/null; }
+[ -s "$DTBON" ] || abort "el zip no trae el dtbo neutro de sweet2" "zip does not contain sweet2's neutral dtbo"
+has 'sweet2-neutral1' "$DTBON" || abort "el dtbo del zip no es el neutro de sweet2" "the zip's dtbo is not sweet2's neutral one"
+has 'vortex,dtbo-revision' "$DTBON" || abort "el dtbo del zip no tiene la marca neutral" "the zip's dtbo has no neutral marker"
+for s in pm6150_charger pm6150_qg thermal_zones qcom,fcc qcom,fv L7C bq2597 ln8000 'Redmi Note 10' sweet-neutral; do
+  has "$s" "$DTBON" && abort "el dtbo del zip contiene un símbolo prohibido ($s); no se flashea" "the zip's dtbo contains a forbidden symbol ($s); refusing to flash"
+done
 chmod 755 tools/*
 MB=$T/tools/magiskboot
 
@@ -108,14 +120,30 @@ RZ=""
 respaldo() {
   [ -d $SD ] || { RZ="no existe $SD (¿/data sin montar?)"; RE="$SD not found (/data not mounted?)"; return 1; }
   mkdir -p $R || { RZ="no se puede escribir en $SD (¿almacenamiento cifrado?)"; RE="cannot write to $SD (encrypted storage?)"; return 1; }
+  A=""; ORIGDTBO=""
+  [ -f $R/dtbo-original.img ] && ORIGDTBO=$R/dtbo-original.img
   if [ -f $R/boot-original.img ]; then
     A=$R/anterior-$(date +%Y%m%d-%H%M%S); mkdir -p $A
     mv $R/*.img $R/*.sha256 $R/info.txt $A/ 2>/dev/null
     di "- Copia anterior movida a ${A##*/}" "- Previous copy moved to ${A##*/}"
   fi
   cp $T/boot-actual.img $R/boot-original.img || { RZ="no se pudo copiar boot (¿sin espacio?)"; RE="could not copy boot (no space left?)"; return 1; }
-  # sweet2: este zip nunca escribe dtbo; se guarda el dtbo actual de la ROM.
-  cp $T/dtbo-actual.img $R/dtbo-original.img || return 1
+  # sweet2: si el dtbo actual ya es el neutro, no se guarda como "original":
+  # se conserva el dtbo original que hubiera en la copia anterior.
+  if has 'sweet2-neutral1' "$T/dtbo-actual.img"; then
+    if [ -n "$A" ] && [ -f "$A/dtbo-original.img" ]; then
+      cp "$A/dtbo-original.img" $R/dtbo-original.img || return 1
+      di "- dtbo original recuperado de la copia anterior" "- Original dtbo recovered from the previous backup"
+    elif [ -n "$ORIGDTBO" ] && [ -f "$ORIGDTBO" ]; then
+      cp "$ORIGDTBO" $R/dtbo-original.img || return 1
+      di "- dtbo original recuperado de la copia anterior" "- Original dtbo recovered from the previous backup"
+    else
+      cp $T/dtbo-actual.img $R/dtbo-original.img || return 1
+      di "- AVISO: el dtbo actual ya es el neutro y no hay copia original" "- WARNING: the current dtbo is already the neutral one and there is no original backup"
+    fi
+  else
+    cp $T/dtbo-actual.img $R/dtbo-original.img || return 1
+  fi
   ( cd $R && sha256sum boot-original.img dtbo-original.img > respaldo.sha256 ) || return 1
   OSV=$(sed -nE 's/^OS_VERSION *\[(.*)\]/\1/p' $T/unpack.txt); OSP=$(sed -nE 's/^OS_PATCH_LEVEL *\[(.*)\]/\1/p' $T/unpack.txt)
   { echo "fecha: $(date)"; echo "boot de la ROM: Android $OSV, parche $OSP"; } > $R/info.txt
@@ -146,13 +174,32 @@ grep -q "SELinux permisivo" $T/parche.log && di "- Esta ROM pide SELinux permisi
 TAM=$(blockdev --getsize64 $BOOT 2>/dev/null)
 NB=$(wc -c < $T/boot-nuevo.img)
 [ -n "$TAM" ] && [ "$NB" -le "$TAM" ] || abort "el boot nuevo ($NB bytes) no cabe en la partición ($TAM)" "the new boot ($NB bytes) does not fit in the partition ($TAM)"
+DTBOTAM=$(blockdev --getsize64 $DTBO 2>/dev/null)
+DTBONB=$(wc -c < "$DTBON")
+[ -n "$DTBOTAM" ] && [ "$DTBONB" -le "$DTBOTAM" ] || abort "el dtbo neutro ($DTBONB bytes) no cabe en la partición ($DTBOTAM)" "the neutral dtbo ($DTBONB bytes) does not fit in the partition ($DTBOTAM)"
 $MB unpack $T/boot-nuevo.img >/dev/null 2>&1 && $MB cpio ramdisk.cpio "exists init.vx-real" >/dev/null 2>&1 || abort "el boot nuevo no pasó la comprobación" "the new boot did not pass the check"
 
 # 5. Escritura
-paso 5 "Escribiendo boot (dtbo de la ROM intacto). No apagues el teléfono..." "Writing boot (ROM dtbo untouched). Do not turn off the phone..."
+paso 5 "Escribiendo boot y dtbo neutro de sweet2. No apagues el teléfono..." "Writing boot and sweet2's neutral dtbo. Do not turn off the phone..."
 ESCRITO=1
-dd if=$T/boot-nuevo.img of=$BOOT bs=4M 2>/dev/null || abort "falló la escritura de boot: ¡restaura tu copia de boot antes de reiniciar!" "writing boot failed: restore your boot backup before rebooting!"
-# sweet2: no se escribe dtbo de sweet.
+dd if=$T/boot-nuevo.img of=$BOOT bs=4M 2>/dev/null || {
+  dd if=$T/boot-actual.img of=$BOOT bs=4M 2>/dev/null; sync
+  abort "falló la escritura de boot; se intentó restaurar el boot original. Revisa el recovery." "writing boot failed; the original boot was restored. Check recovery."
+}
+sync
+dd if=$DTBON of=$DTBO bs=4M 2>/dev/null || {
+  dd if=$T/dtbo-actual.img of=$DTBO bs=4M 2>/dev/null
+  dd if=$T/boot-actual.img of=$BOOT bs=4M 2>/dev/null
+  sync
+  abort "falló la escritura de dtbo; se restauraron boot y dtbo originales. Revisa el recovery." "writing dtbo failed; original boot and dtbo were restored. Check recovery."
+}
+dd if=$DTBO bs=4096 count=1 of=$T/dtbo-check.img 2>/dev/null
+has 'sweet2-neutral1' "$T/dtbo-check.img" || {
+  dd if=$T/dtbo-actual.img of=$DTBO bs=4M 2>/dev/null
+  dd if=$T/boot-actual.img of=$BOOT bs=4M 2>/dev/null
+  sync
+  abort "el dtbo neutro no se verificó tras escribir; se restauraron boot y dtbo originales." "the neutral dtbo could not be verified after writing; original boot and dtbo were restored."
+}
 sync
 cp $T/parche.log $SD/sweet-618/instalacion.log 2>/dev/null
 ui_print " "
@@ -161,6 +208,6 @@ di "1. Reinicia y ESPERA 5 MINUTOS sin tocar nada. El" "1. Reboot and WAIT 5 MIN
 di "   logo puede durar 1 minuto o más la primera vez." "   logo can stay for 1 minute or more the first time."
 di "2. Este kernel no lleva root." "2. This kernel has no root."
 di "Si NO arranca: vuelve al recovery y restaura tu copia" "If it does NOT boot: go back to recovery and restore"
-di "de boot y dtbo." "your backup of boot and dtbo."
+di "de boot y dtbo (sweet-618/respaldo)." "your backup of boot and dtbo (sweet-618/respaldo)."
 rm -rf $T
 exit 0
