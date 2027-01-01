@@ -226,9 +226,8 @@ for f in $GPU_FW; do cp "$FW/$f" "$R/lib/firmware/"; done
 # Boot image parts.
 cp "$K/arch/arm64/boot/Image.gz" "$C/kernel"
 cp "$K/arch/arm64/boot/dts/qcom/sm7150-xiaomi-sweet-android.dtb" "$C/dtb"
-dtc -q -I dts -O dtb -o "$OUT/sweet-dtbo.dtbo" "$V/dtbo/sweet-dtbo.dts"
-mkdtimg create "$C/dtbo.img" --page_size=4096 "$OUT/sweet-dtbo.dtbo" >/dev/null
-truncate -s 33554432 "$C/dtbo.img"
+# sweet2: NO se genera ni empaqueta el dtbo de sweet. El instalador conserva
+# el dtbo de la ROM sweet2; usar un dtbo de sweet puede tocar PMIC/carga.
 cp "$V/config/cmdline" "$C/cmdline"
 [ "$ROM" = aosp ] || sed -i 's/$/ vortex.miui=1/' "$C/cmdline"
 echo "$ROM" > "$C/rom"

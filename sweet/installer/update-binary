@@ -1,6 +1,7 @@
 #!/sbin/sh
 # Linux 6.18 para sweet (SWEET_VERSION) — instalador para recovery (OrangeFox/TWRP)
-# Escribe boot (kernel 6.18 + DTB + ramdisk de la ROM con los drivers) y dtbo.
+# Escribe boot (kernel 6.18 + DTB + ramdisk de la ROM con los drivers). No toca dtbo:
+# sweet2 conserva su dtbo de ROM (el dtbo de sweet puede cambiar PMIC/carga).
 # Antes respalda boot y dtbo en /sdcard/sweet-618/respaldo.
 OUTFD=/proc/self/fd/$2
 ZIPFILE=$3
@@ -29,7 +30,7 @@ case "$ROMZ" in
   *) ROMZ=aosp; di "Para ROMs AOSP y ports con vendor AOSP" "For AOSP ROMs and AOSP-vendor ports" ;;
 esac
 ui_print "-------------------------------------------------"
-di "Cambia el kernel (boot) y su dtbo. No borra apps," "It replaces the kernel (boot) and its dtbo. Your"
+di "Cambia el kernel (boot). El dtbo de tu ROM se conserva." "It replaces the kernel (boot). Your ROM's dtbo is kept."
 di "fotos ni ajustes." "apps, photos and settings are not touched."
 
 # 1. Dispositivo
@@ -161,10 +162,10 @@ NB=$(wc -c < $T/boot-nuevo.img)
 $MB unpack $T/boot-nuevo.img >/dev/null 2>&1 && $MB cpio ramdisk.cpio "exists init.vx-real" >/dev/null 2>&1 || abort "el boot nuevo no pasó la comprobación" "the new boot did not pass the check"
 
 # 5. Escritura
-paso 5 "Escribiendo boot y dtbo. No apagues el teléfono..." "Writing boot and dtbo. Do not turn off the phone..."
+paso 5 "Escribiendo boot (dtbo de la ROM intacto). No apagues el teléfono..." "Writing boot (ROM dtbo untouched). Do not turn off the phone..."
 ESCRITO=1
-dd if=$T/boot-nuevo.img of=$BOOT bs=4M 2>/dev/null || abort "falló la escritura de boot: ¡restaura tu copia de boot y dtbo antes de reiniciar!" "writing boot failed: restore your backup of boot and dtbo before rebooting!"
-dd if=$T/carga/dtbo.img of=$DTBO bs=4M 2>/dev/null || { dd if=$T/boot-actual.img of=$BOOT bs=4M 2>/dev/null; abort "falló la escritura de dtbo; boot devuelto a como estaba" "writing dtbo failed; boot was put back as it was"; }
+dd if=$T/boot-nuevo.img of=$BOOT bs=4M 2>/dev/null || abort "falló la escritura de boot: ¡restaura tu copia de boot antes de reiniciar!" "writing boot failed: restore your boot backup before rebooting!"
+# sweet2: no se escribe dtbo de sweet.
 sync
 cp $T/parche.log $SD/sweet-618/instalacion.log 2>/dev/null
 ui_print " "
