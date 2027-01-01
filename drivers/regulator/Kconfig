@@ -1158,6 +1158,13 @@ config REGULATOR_QCOM_SPMI
 	  Qualcomm SPMI PMICs as a module. The module will be named
 	  "qcom_spmi-regulator".
 
+config REGULATOR_QCOM_VIBRATOR_VAF
+	tristate 'PM6150 vibrator-LDO as camera VAF rail'
+	depends on REGMAP
+	help
+	  Expose the PM6150 vibrator LDO block as a fixed 2.8 V regulator
+	  used by the camera autofocus actuator on sweet2.
+
 config REGULATOR_QCOM_USB_VBUS
 	tristate "Qualcomm USB Vbus regulator driver"
 	depends on SPMI || COMPILE_TEST

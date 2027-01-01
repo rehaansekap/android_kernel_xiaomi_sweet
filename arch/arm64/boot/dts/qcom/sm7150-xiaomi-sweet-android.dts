@@ -2476,7 +2476,7 @@
 				rgltr-min-voltage = <0x2ab980>;
 				rgltr-cntrl-support;
 				regulator-names = "cam_vaf";
-				cam_vaf-supply = <0x197>;
+				cam_vaf-supply = <0x181>;
 				cci-device = <0x00>;
 				cci-master = <0x01>;
 				compatible = "qcom,actuator";
@@ -2491,7 +2491,7 @@
 				rgltr-min-voltage = <0x2ab980>;
 				rgltr-cntrl-support;
 				regulator-names = "cam_vaf";
-				cam_vaf-supply = <0x197>;
+				cam_vaf-supply = <0x181>;
 				cci-device = <0x00>;
 				cci-master = <0x00>;
 				compatible = "qcom,actuator";
@@ -3660,18 +3660,14 @@
 				#address-cells = <0x01>;
 				#size-cells = <0x00>;
 				status = "okay";
-				clock-frequency = <0x61a80>;
+				clock-frequency = <0x186a0>;
 				phandle = <0x123>;
 
 				audio-codec@34 {
-					/*
-					 * sweet2 lleva Foursemi FS1815 (no AW88263S
-					 * como sweet). El driver fsm/fs16xx de 4.14
-					 * aún no está portado; la tarjeta usa el
-					 * códec dummy mientras tanto.
-					 */
+					/* sweet2: FourSemi FS1815 speaker smart PA */
 					compatible = "foursemi,fs16xx";
 					reg = <0x34>;
+					fsm,rst-gpio = <0x43 0x40 0x00>;
 					reset-gpios = <0x43 0x40 0x00>;
 					irq-gpio = <0x43 0x5d 0x00>;
 					pinctrl-names = "default";
@@ -3681,13 +3677,14 @@
 					sound-name-prefix = "Speaker";
 					#sound-dai-cells = <0x00>;
 					phandle = <0xea>;
-					status = "disabled";
+					status = "okay";
 				};
 
 				audio-codec@35 {
-					/* FS1815 inferior: driver pendiente, nodo desactivado. */
+					/* sweet2: FourSemi FS1815 secondary smart PA */
 					compatible = "foursemi,fs16xx";
 					reg = <0x35>;
+					fsm,rst-gpio = <0x43 0x48 0x00>;
 					reset-gpios = <0x43 0x48 0x00>;
 					irq-gpio = <0x43 0x38 0x00>;
 					pinctrl-names = "default";
@@ -3697,7 +3694,7 @@
 					sound-name-prefix = "Bottom";
 					#sound-dai-cells = <0x00>;
 					phandle = <0x124>;
-					status = "disabled";
+					status = "okay";
 				};
 			};
 
@@ -7013,9 +7010,10 @@
 				phandle = <0x180>;
 
 				vibrator@5300 {
-					compatible = "qcom,pm6150-vib\0qcom,pmi632-vib";
+					compatible = "qcom,qpnp-vibrator-ldo";
 					reg = <0x5300>;
-					status = "disabled";
+					qcom,vib-ldo-volt-uv = <0x2ab980>;
+					status = "okay";
 					phandle = <0x181>;
 				};
 			};

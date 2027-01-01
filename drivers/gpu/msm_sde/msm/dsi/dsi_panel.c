@@ -6484,7 +6484,7 @@ MODULE_PARM_DESC(vx_color_hz, "Corrección de color del panel según la frecuenc
  *      salta de frecuencia se queda como con el 4.
  */
 #define VX_COLOR_ESPERA_MAX 960
-int vx_color_modo = 5;
+int vx_color_modo = 1;
 module_param(vx_color_modo, int, 0644);
 MODULE_PARM_DESC(vx_color_modo, "0 nada, 1 antiguo, 2 mismo cuadro, 3 fija 120 Hz, 4 fija 60 Hz, 5 la de 120 Hz solo al encender la pantalla");
 

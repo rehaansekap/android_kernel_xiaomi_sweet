@@ -130,6 +130,26 @@ backups. Boot first without a charger and with the charge pump disabled.
   (TLMM 64/72). The driver uses the vendor firmware `fs1815.fsm`.
   The 6.18 port needed the newer I2C `probe`/`remove` signatures,
   `request_firmware_nowait(..., true, ...)` and the component control API.
+  The flat boot DTS (`sm7150-xiaomi-sweet-android.dts`) has its own amp
+  nodes; those are the ones that must be enabled, and the I2C bus is kept
+  at 100 kHz like 4.14.
+- **Camera VAF / autofocus power:** sweet2 repurposes the PM6150 vibrator
+  LDO as the 2.8 V VAF rail (`pm6150_vib` in 4.14). The mainline
+  `pm8xxx-vibrator` driver does not expose it as a regulator, so
+  `cam_vaf-supply` was pointing at the wrong PM6150 LDO16 and the actuator
+  (0x18) NACKed/timed out, blocking camera open. A small
+  `qcom-vibrator-vaf` regulator driver now exposes the vibrator LDO
+  (VSET_LB 0x40, EN_CTL 0x46) as `cam_vaf`; the DTS vibrator node uses
+  `qcom,qpnp-vibrator-ldo` and both actuator nodes point to it.
+- **USB tethering:** the vendor property `vendor.usb.rndis.func.name` is
+  `gsi`, but mainline 6.18 has `rndis.rndis` and no GSI gadget function.
+  The gadget HAL therefore rejected the `rndis,adb` composition. A
+  post-fs-data service overrides the property to `rndis`; `CONFIG_USB_CONFIGFS_RNDIS`
+  provides the standard function.
+- **Panel color at 120 Hz:** `vx_color_modo=5` deliberately left the
+  60 Hz color table active after boot, causing dark-crush at 120 Hz / low
+  brightness. The default is changed to mode 1 (the 4.14 behaviour: switch
+  the panel table with the refresh rate).
 - **USB:** `CONFIG_USB_CONFIGFS_RNDIS` was missing from the gadget
   configuration, so the standard RNDIS tethering function could not be
   composed. Enable it alongside the existing NCM/ECM/MTP/PTP/UVC/ADB
