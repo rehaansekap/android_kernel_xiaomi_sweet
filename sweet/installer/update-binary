@@ -85,6 +85,8 @@ paso 2 "Comprobando que el zip no esté dañado..." "Checking that the zip is no
 T=/tmp/vx618; rm -rf $T; mkdir -p $T; cd $T
 unzip -o "$ZIPFILE" 'tools/*' 'carga/*' SHA256SUMS -d $T >/dev/null 2>&1 || abort "no puedo extraer el zip" "cannot extract the zip"
 sha256sum -c SHA256SUMS >/dev/null 2>&1 || abort "el zip está dañado (SHA256 no coincide): descárgalo otra vez" "the zip is damaged (SHA256 mismatch): download it again"
+# sweet2: rechazar cualquier zip que traiga el dtbo de sweet.
+[ ! -e $T/carga/dtbo.img ] || abort "el zip trae dtbo.img de sweet; no se flashea en sweet2" "zip contains sweet's dtbo.img; refusing to flash on sweet2"
 chmod 755 tools/*
 MB=$T/tools/magiskboot
 
