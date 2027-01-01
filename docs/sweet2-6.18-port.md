@@ -90,9 +90,20 @@ backups. Boot first without a charger and with the charge pump disabled.
   as the macro sensor) and had no `cam_vdig` rail. sweet2 4.14 puts the
   front sensor and its EEPROM on CCI1/master0 and powers DVDD from a
   fixed 1.2 V regulator on TLMM GPIO3 (S5A input). Both are restored in
-  the DTS. The color cameras still need their sensor probe/enumeration
-  investigated; the only camera exposed to the HAL was the OV02B1B depth
-  sensor, which is monochrome by design.
+  the DTS. TLMM `gpio-reserved-ranges` has to leave GPIO3 available
+  (reserve 0..2, not 0..3); otherwise `reg-fixed-voltage` fails to get
+  the GPIO with `-EINVAL`.
+- **Camera (power rails / color cameras):** the 6.18 camera power tree
+  was also sweet wiring rather than sweet2: the shared camera VDDIO was
+  on PM6150L GPIO4 instead of GPIO8, macro had no separate VDDIO on
+  GPIO11, wide had no VDDA on TLMM GPIO30, and ultra was missing
+  VDIG/VDDA. Boot logs showed four camera EEPROM reads timing out on
+  CCI (`cam_cci_core_cfg ... slav 0xa2/0xa4/0xa0 ... err -110`), leaving
+  only the depth sensor exposed to the camera HAL. The DTS now matches
+  the 4.14 sweet2 rails: shared VDDIO on PM6150L GPIO8, macro VDDIO on
+  GPIO11, wide VDDA on TLMM GPIO30, front/ultra VDIG on TLMM GPIO3 and
+  VDDA on the shared other-rail; the duplicate depth VDDIO regulator is
+  disabled.
 
 - **Root / KernelSU / SUSFS / NoMount:** the 4.14 tree's root stack was
   ported over: `drivers/kernelsu` (KernelSU v3.3.1 fork with dynamic

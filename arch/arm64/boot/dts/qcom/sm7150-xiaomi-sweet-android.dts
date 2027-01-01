@@ -52,8 +52,33 @@
 		compatible = "regulator-fixed";
 	};
 
+	regulator-vx-camera-vddio-macro-regulator {
+		phandle = <0x266>;
+		vin-supply = <0xc2>;
+		gpios = <0xaf 0x0b 0x00>;
+		enable-active-high;
+		regulator-enable-ramp-delay = <0x64>;
+		regulator-max-microvolt = <0x1b7740>;
+		regulator-min-microvolt = <0x1b7740>;
+		regulator-name = "camera_vddio_macro_regulator";
+		compatible = "regulator-fixed";
+	};
+
+	regulator-vx-camera-vdda-wide-regulator {
+		phandle = <0x267>;
+		vin-supply = <0xc2>;
+		gpios = <0x43 0x1e 0x00>;
+		enable-active-high;
+		regulator-enable-ramp-delay = <0x64>;
+		regulator-max-microvolt = <0x2ab980>;
+		regulator-min-microvolt = <0x2ab980>;
+		regulator-name = "camera_vdda_wide_regulator";
+		compatible = "regulator-fixed";
+	};
+
 	regulator-vx-camera-vddio-depth-regulator {
 		phandle = <0x212>;
+		status = "disabled";
 		vin-supply = <0xc4>;
 		gpios = <0xaf 0x08 0x00>;
 		enable-active-high;
@@ -78,8 +103,8 @@
 
 	regulator-vx-camera-vddio-regulator {
 		phandle = <0x1fb>;
-		vin-supply = <0xc4>;
-		gpios = <0xaf 0x04 0x00>;
+		vin-supply = <0xc2>;
+		gpios = <0xaf 0x08 0x00>;
 		enable-active-high;
 		regulator-enable-ramp-delay = <0x64>;
 		regulator-max-microvolt = <0x1b7740>;
@@ -2054,13 +2079,15 @@
 				pinctrl-0 = <0x219 0x21a>;
 				pinctrl-names = "cam_default\0cam_suspend";
 				gpio-no-mux = <0x00>;
-				rgltr-load-current = <0x2bf20 0x00>;
-				rgltr-max-voltage = <0x1b7740 0x00>;
-				rgltr-min-voltage = <0x1b7740 0x00>;
+				rgltr-load-current = <0x2bf20 0x1d4c0 0x1d4c0 0x00>;
+				rgltr-max-voltage = <0x1b7740 0x124f80 0x2ab980 0x00>;
+				rgltr-min-voltage = <0x1b7740 0x124f80 0x2ab980 0x00>;
 				rgltr-cntrl-support;
-				regulator-names = "cam_vio\0cam_clk";
+				regulator-names = "cam_vio\0cam_vdig\0cam_vana\0cam_clk";
 				cam_clk-supply = <0x1f4>;
-				cam_vio-supply = <0x213>;
+				cam_vana-supply = <0x204>;
+				cam_vdig-supply = <0x265>;
+				cam_vio-supply = <0x1fb>;
 				eeprom-src = <0x218>;
 				led-flash-src = <0x217>;
 				sensor-position-yaw = <0xb4>;
@@ -2098,7 +2125,7 @@
 				cam_clk-supply = <0x1f4>;
 				cam_v_custom1-supply = <0x213>;
 				cam_vana-supply = <0x204>;
-				cam_vio-supply = <0x212>;
+				cam_vio-supply = <0x1fb>;
 				eeprom-src = <0x216>;
 				sensor-position-yaw = <0xb4>;
 				sensor-position-pitch = <0x00>;
@@ -2119,7 +2146,7 @@
 				rgltr-min-voltage = <0x1b7740>;
 				rgltr-cntrl-support;
 				regulator-names = "cam_vio";
-				cam_vio-supply = <0x213>;
+				cam_vio-supply = <0x1fb>;
 				compatible = "qcom,eeprom";
 				reg = <0x04>;
 				cell-index = <0x04>;
@@ -2152,7 +2179,7 @@
 				cam_clk-supply = <0x1f4>;
 				cam_v_custom1-supply = <0x213>;
 				cam_vana-supply = <0x204>;
-				cam_vio-supply = <0x212>;
+				cam_vio-supply = <0x1fb>;
 				csiphy-sd-index = <0x03>;
 				reg = <0x01>;
 				compatible = "qcom,eeprom";
@@ -2281,7 +2308,7 @@
 				regulator-names = "cam_vio\0cam_vana\0cam_clk";
 				cam_clk-supply = <0x1f4>;
 				cam_vana-supply = <0x204>;
-				cam_vio-supply = <0x1fb>;
+				cam_vio-supply = <0x266>;
 				actuator-src = <0x20b>;
 				eeprom-src = <0x20a>;
 				led-flash-src = <0x209>;
@@ -2349,13 +2376,13 @@
 				pinctrl-0 = <0x1fc 0x1fd>;
 				pinctrl-names = "cam_default\0cam_suspend";
 				gpio-no-mux = <0x00>;
-				rgltr-load-current = <0x2bf20 0x1d4c0 0x1d4c0 0x00>;
-				rgltr-max-voltage = <0x1b7740 0x10d880 0x10d880 0x00>;
-				rgltr-min-voltage = <0x1b7740 0xffdc0 0x10b940 0x00>;
+				rgltr-load-current = <0x2bf20 0x19a28 0x1d4c0 0x00>;
+				rgltr-max-voltage = <0x1b7740 0x100590 0x2ab980 0x00>;
+				rgltr-min-voltage = <0x1b7740 0x100590 0x2ab980 0x00>;
 				rgltr-cntrl-support;
-				regulator-names = "cam_vio\0cam_vdig\0cam_v_custom1\0cam_clk";
+				regulator-names = "cam_vio\0cam_vdig\0cam_vana\0cam_clk";
 				cam_clk-supply = <0x1f4>;
-				cam_v_custom1-supply = <0x194>;
+				cam_vana-supply = <0x267>;
 				cam_vdig-supply = <0x194>;
 				cam_vio-supply = <0x1fb>;
 				eeprom-src = <0x202>;
@@ -2380,7 +2407,7 @@
 				rgltr-min-voltage = <0x1b7740>;
 				rgltr-cntrl-support;
 				regulator-names = "cam_vio";
-				cam_vio-supply = <0x1fb>;
+				cam_vio-supply = <0x266>;
 				compatible = "qcom,eeprom";
 				reg = <0x03>;
 				cell-index = <0x03>;
@@ -4390,7 +4417,7 @@
 			#interrupt-cells = <0x02>;
 			gpio-ranges = <0x43 0x00 0x00 0x78>;
 			wakeup-parent = <0x7a>;
-			gpio-reserved-ranges = <0x00 0x04 0x3b 0x04>;
+			gpio-reserved-ranges = <0x00 0x03 0x3b 0x04>;
 			phandle = <0x43>;
 
 			cam_sensor_mipi_switch1_sel_high {
