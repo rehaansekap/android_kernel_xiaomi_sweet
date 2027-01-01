@@ -9014,13 +9014,13 @@
 	};
 
 	battery {
-		charge-term-current-microamp = <0x55730>;
+		charge-term-current-microamp = <0x33450>;
 		constant-charge-current-max-microamp = <0x2dc6c0>;
 		charge-full-design-microamp-hours = <0x4c9960>;
 		device-chemistry = "lithium-ion-polymer";
 		compatible = "simple-battery";
 		voltage-min-design-microvolt = <0x33e140>;
-		voltage-max-design-microvolt = <0x432380>;
+		voltage-max-design-microvolt = <0x43e6d0>;
 		phandle = <0xbb>;
 	};
 
