@@ -43,5 +43,9 @@ backups. Boot first without a charger and with the charge pump disabled.
 
 - Port BQ2597x master/slave charger support from the sweet2 4.14 tree, then
   enable and test charging under supervision.
+- Rebase PMIC/regulator/battery/thermal DTS nodes from sweet2 4.14. The 6.18
+  DTS still carries sweet's battery node (3 A / 4.4 V, conservative); do not
+  copy sweet2's 12 A / 4.48 V values into the SMB5 path before BQ2597x is
+  ported. Keep the charger disconnected during first boot.
 - Verify Wi-Fi with `bd_k6agl.bin`; fall back to other `bd_k6*` files if needed.
 - Test all camera sensors, audio routes, modem/data, NFC/IR, fingerprint.
