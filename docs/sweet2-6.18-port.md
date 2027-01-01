@@ -85,6 +85,15 @@ backups. Boot first without a charger and with the charge pump disabled.
   1080/2400`, so `touchscreen_parse_properties()` exposed the wrong
   range and the events were discarded/clamped. Set them to 8640x19200.
 
+- **Camera (front):** the 6.18 port had copied the sweet camera wiring
+  for the front sensor: it sat on CCI0/master1 (the same bus and address
+  as the macro sensor) and had no `cam_vdig` rail. sweet2 4.14 puts the
+  front sensor and its EEPROM on CCI1/master0 and powers DVDD from a
+  fixed 1.2 V regulator on TLMM GPIO3 (S5A input). Both are restored in
+  the DTS. The color cameras still need their sensor probe/enumeration
+  investigated; the only camera exposed to the HAL was the OV02B1B depth
+  sensor, which is monochrome by design.
+
 - **Root / KernelSU / SUSFS / NoMount:** the 4.14 tree's root stack was
   ported over: `drivers/kernelsu` (KernelSU v3.3.1 fork with dynamic
   multi-manager support), SUSFS v2.4.0 (`fs/susfs.c`, `include/linux/susfs*`),
