@@ -159,6 +159,13 @@ backups. Boot first without a charger and with the charge pump disabled.
   hooked at the AFE DAI level (`q6afe_dai_prepare` on start and its stop
   callback when `dai->id == PRIMARY_MI2S_RX`) and at the WCD937x AUX/EAR PA
   DAPM events, matching the 4.14 `wcd937x.c` hooks.
+  The same missing BE `.startup` also left the Q6AFE I2S port unconfigured:
+  `fmt` was 0 (external WS/slave, no BCLK) because `q6i2s_set_fmt()` and
+  `q6afe_mi2s_set_sysclk()` only ran from the machine `.startup`. For
+  `PRIMARY_MI2S_RX`, `q6afe_dai_prepare()` now forces
+  `SND_SOC_DAIFMT_BP_FP` and programs the LPASS bit clock from the port's
+  sample rate/width. Without this the FS1815 was powered but received no
+  valid I2S data (random crackle/pops instead of music).
 - **USB Settings greyed out:** the vendor USB HAL is the legacy
   `android.hardware.usb@1.3-service.dual_role_usb`, which enumerates
   `/sys/class/dual_role_usb`, not mainline `/sys/class/typec`.  The

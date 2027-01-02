@@ -447,10 +447,36 @@ static int q6afe_dai_prepare(struct snd_pcm_substream *substream,
 
 	q6afe_port_send_cal(dai_data->port[dai->id], q6routing_port_acdb(dai->id));
 
+	if (dai->id == PRIMARY_MI2S_RX) {
+		struct q6afe_i2s_cfg *i2s =
+			&dai_data->port_config[dai->id].i2s_cfg;
+
+		/*
+		 * The machine driver link .startup() is not called for this
+		 * no_pcm DPCM backend, so q6i2s_set_fmt() and the LPASS bit
+		 * clock setup never ran and the port stayed in external-WS
+		 * (slave) mode with no BCLK.  The FS1815 needs the SoC to be
+		 * I2S bit/frame provider (48 kHz, 16-bit stereo).
+		 */
+		if (!i2s->fmt)
+			i2s->fmt = SND_SOC_DAIFMT_BP_FP;
+		if (!i2s->sample_rate)
+			i2s->sample_rate = 48000;
+		if (!i2s->bit_width)
+			i2s->bit_width = 16;
+		if (!i2s->num_channels)
+			i2s->num_channels = 2;
+		q6afe_port_set_sysclk(dai_data->port[dai->id],
+			Q6AFE_LPASS_CLK_ID_PRI_MI2S_IBIT,
+			Q6AFE_LPASS_CLK_ATTRIBUTE_COUPLE_NO,
+			Q6AFE_LPASS_CLK_ROOT_DEFAULT,
+			i2s->sample_rate * i2s->num_channels *
+				(i2s->bit_width == 16 ? 16 : 32),
+			SNDRV_PCM_STREAM_PLAYBACK);
 #if IS_ENABLED(CONFIG_SND_SOC_FS1815)
-	if (dai->id == PRIMARY_MI2S_RX)
 		fsm_speaker_onn();
 #endif
+	}
 	rc = q6afe_port_start(dai_data->port[dai->id]);
 	if (rc < 0) {
 		dev_err(dai->dev, "fail to start AFE port %x\n", dai->id);
