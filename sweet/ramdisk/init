@@ -36,18 +36,18 @@ done
 log "SWEET_VERSION: $c/6 UFS disks after ${n}s"
 guardar_log vxlog-early.txt
 
-$B sleep 2
+$B sleep 0.2
 $B insmod /vortex/apcs.ko && log "apcs OK" || log "apcs FAILED"
 $B insmod /vortex/qcom_aoss.ko && log "qcom_aoss OK" || log "qcom_aoss FAILED"
 . /vortex/dsp/probe-modem.sh
 probe_modem || log "modem: not fully loaded; Android goes on"
-$B sleep 1
+$B sleep 0.2
 if $B insmod /vortex/qseecom_dn.ko ce_hold=0 vx_wd=0 vx_rgn_flush=0; then
   log "qseecom_dn OK"
 else
   log "qseecom_dn FAILED rc=$?"
 fi
-$B sleep 1
+$B sleep 0.2
 
 # Display (SDE) and GPU (KGSL)
 for m in ubwc_config drm_display_helper; do $B insmod /vortex/disp/$m.ko || log "disp $m FAILED"; done
@@ -73,7 +73,7 @@ else
   log "cannot copy the boot services"
 fi
 
-$B sleep 2
+$B sleep 0.2
 log "starting the init of the ROM"
 guardar_log vxlog.txt
 $B umount /dev; $B umount /sys; $B umount /proc

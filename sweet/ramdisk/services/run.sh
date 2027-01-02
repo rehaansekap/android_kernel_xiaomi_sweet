@@ -34,10 +34,12 @@ for d in $R/vx_*; do
   case "$E" in
     post-fs-data)
       [ -f $d/post-fs-data.sh ] || continue
-      ( cd $d && /system/bin/sh $d/post-fs-data.sh ); log "$id post-fs-data rc=$?" ;;
+      ( cd $d && /system/bin/sh $d/post-fs-data.sh; rc=$?; log "$id post-fs-data rc=$rc" ) &
+      ;;
     services)
       [ -f $d/service.sh ] || continue
       ( cd $d && setsid /system/bin/sh $d/service.sh </dev/null >/dev/null 2>&1 & ); log "$id service lanzado" ;;
   esac
 done
+[ "$E" = post-fs-data ] && wait
 log "fin"

@@ -1024,7 +1024,11 @@
 
 		ramoops@b0000000 {
 			no-map;
-			ecc-size = <0x10>;
+			/*
+			 * sweet2: ecc-size=16 made the kernel spend ~2.4 s scanning
+			 * the 4 MiB ramoops area at boot (and pstore still reported
+			 * "ramoops: error in header").  Keep pstore but without ECC.
+			 */
 			compatible = "ramoops";
 			reg = <0x00 0xb0000000 0x00 0x400000>;
 			record-size = <0x100000>;
