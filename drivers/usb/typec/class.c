@@ -26,6 +26,140 @@ const struct class typec_class = {
 	.name = "typec",
 };
 
+/*
+ * Android compatibility: the vendor USB HAL (android.hardware.usb@1.3-
+ * service.dual_role_usb) still reads /sys/class/dual_role_usb.  The
+ * mainline kernel only exports the standard Type-C class, so mirror the
+ * port there.  This is what makes the Settings USB preferences page see
+ * the port instead of greying out the role/mode choices on sweet2.
+ */
+static const struct class dual_role_class = {
+	.name = "dual_role_usb",
+};
+
+static ssize_t dr_supported_modes_show(struct device *dev,
+				       struct device_attribute *attr, char *buf)
+{
+	return sysfs_emit(buf, "ufp dfp\n");
+}
+
+static ssize_t dr_mode_show(struct device *dev,
+			    struct device_attribute *attr, char *buf)
+{
+	struct typec_port *port = dev_get_drvdata(dev);
+
+	return sysfs_emit(buf, "%s\n",
+			  port->data_role == TYPEC_HOST ? "dfp" : "ufp");
+}
+
+static ssize_t dr_mode_store(struct device *dev,
+			     struct device_attribute *attr,
+			     const char *buf, size_t count)
+{
+	struct typec_port *port = dev_get_drvdata(dev);
+
+	if (sysfs_streq(buf, "dfp")) {
+		typec_set_pwr_role(port, TYPEC_SOURCE);
+		typec_set_data_role(port, TYPEC_HOST);
+	} else if (sysfs_streq(buf, "ufp") || sysfs_streq(buf, "drp")) {
+		typec_set_pwr_role(port, TYPEC_SINK);
+		typec_set_data_role(port, TYPEC_DEVICE);
+	} else {
+		return -EINVAL;
+	}
+
+	return count;
+}
+
+static ssize_t dr_power_role_show(struct device *dev,
+				  struct device_attribute *attr, char *buf)
+{
+	struct typec_port *port = dev_get_drvdata(dev);
+
+	return sysfs_emit(buf, "%s\n",
+			  port->pwr_role == TYPEC_SOURCE ? "source" : "sink");
+}
+
+static ssize_t dr_power_role_store(struct device *dev,
+				   struct device_attribute *attr,
+				   const char *buf, size_t count)
+{
+	struct typec_port *port = dev_get_drvdata(dev);
+
+	if (sysfs_streq(buf, "source"))
+		typec_set_pwr_role(port, TYPEC_SOURCE);
+	else if (sysfs_streq(buf, "sink"))
+		typec_set_pwr_role(port, TYPEC_SINK);
+	else
+		return -EINVAL;
+
+	return count;
+}
+
+static ssize_t dr_data_role_show(struct device *dev,
+				 struct device_attribute *attr, char *buf)
+{
+	struct typec_port *port = dev_get_drvdata(dev);
+
+	return sysfs_emit(buf, "%s\n",
+			  port->data_role == TYPEC_HOST ? "host" : "device");
+}
+
+static ssize_t dr_data_role_store(struct device *dev,
+				  struct device_attribute *attr,
+				  const char *buf, size_t count)
+{
+	struct typec_port *port = dev_get_drvdata(dev);
+
+	if (sysfs_streq(buf, "host"))
+		typec_set_data_role(port, TYPEC_HOST);
+	else if (sysfs_streq(buf, "device"))
+		typec_set_data_role(port, TYPEC_DEVICE);
+	else
+		return -EINVAL;
+
+	return count;
+}
+
+static ssize_t dr_usb_data_enabled_show(struct device *dev,
+					struct device_attribute *attr,
+					char *buf)
+{
+	return sysfs_emit(buf, "1\n");
+}
+
+static ssize_t dr_usb_data_enabled_store(struct device *dev,
+					 struct device_attribute *attr,
+					 const char *buf, size_t count)
+{
+	return count;
+}
+
+static DEVICE_ATTR(supported_modes, 0444, dr_supported_modes_show, NULL);
+static DEVICE_ATTR(mode, 0644, dr_mode_show, dr_mode_store);
+static DEVICE_ATTR(power_role, 0644, dr_power_role_show, dr_power_role_store);
+static DEVICE_ATTR(data_role, 0644, dr_data_role_show, dr_data_role_store);
+static DEVICE_ATTR(usb_data_enabled, 0644, dr_usb_data_enabled_show,
+		   dr_usb_data_enabled_store);
+
+static struct attribute *dual_role_attrs[] = {
+	&dev_attr_supported_modes.attr,
+	&dev_attr_mode.attr,
+	&dev_attr_power_role.attr,
+	&dev_attr_data_role.attr,
+	&dev_attr_usb_data_enabled.attr,
+	NULL,
+};
+
+static const struct attribute_group dual_role_group = {
+	.attrs = dual_role_attrs,
+};
+
+static const struct attribute_group *dual_role_groups[] = {
+	&dual_role_group,
+	NULL,
+};
+
 /* ------------------------------------------------------------------------- */
 /* Common attributes */
 
@@ -2274,6 +2408,8 @@ void typec_set_data_role(struct typec_port *port, enum typec_data_role role)
 	port->data_role = role;
 	sysfs_notify(&port->dev.kobj, NULL, "data_role");
 	kobject_uevent(&port->dev.kobj, KOBJ_CHANGE);
+	if (port->dr_dev)
+		kobject_uevent(&port->dr_dev->kobj, KOBJ_CHANGE);
 
 	partner = typec_get_partner(port);
 	if (!partner)
@@ -2301,6 +2437,8 @@ void typec_set_pwr_role(struct typec_port *port, enum typec_role role)
 	port->pwr_role = role;
 	sysfs_notify(&port->dev.kobj, NULL, "power_role");
 	kobject_uevent(&port->dev.kobj, KOBJ_CHANGE);
+	if (port->dr_dev)
+		kobject_uevent(&port->dr_dev->kobj, KOBJ_CHANGE);
 }
 EXPORT_SYMBOL_GPL(typec_set_pwr_role);
 
@@ -2863,6 +3001,15 @@ struct typec_port *typec_register_port(struct device *parent,
 		return ERR_PTR(ret);
 	}
 
+	port->dr_dev = device_create_with_groups(&dual_role_class, &port->dev, 0,
+						  port, dual_role_groups, "%s",
+						  dev_name(&port->dev));
+	if (IS_ERR(port->dr_dev)) {
+		dev_warn(&port->dev, "dual_role_usb device failed: %ld\n",
+			 PTR_ERR(port->dr_dev));
+		port->dr_dev = NULL;
+	}
+
 	ret = usb_power_delivery_link_device(port->pd, &port->dev);
 	if (ret) {
 		dev_err(&port->dev, "failed to link pd\n");
@@ -2889,6 +3036,10 @@ void typec_unregister_port(struct typec_port *port)
 	if (!IS_ERR_OR_NULL(port)) {
 		typec_unlink_ports(port);
 		typec_port_set_usb_power_delivery(port, NULL);
+		if (port->dr_dev) {
+			device_unregister(port->dr_dev);
+			port->dr_dev = NULL;
+		}
 		device_unregister(&port->dev);
 	}
 }
@@ -2914,6 +3065,10 @@ static int __init typec_init(void)
 	if (ret)
 		goto err_unregister_retimer_class;
 
+	ret = class_register(&dual_role_class);
+	if (ret)
+		goto err_unregister_typec_class;
+
 	ret = usb_power_delivery_init();
 	if (ret)
 		goto err_unregister_class;
@@ -2921,6 +3076,9 @@ static int __init typec_init(void)
 	return 0;
 
 err_unregister_class:
+	class_unregister(&dual_role_class);
+
+err_unregister_typec_class:
 	class_unregister(&typec_class);
 
 err_unregister_retimer_class:
@@ -2939,6 +3097,7 @@ subsys_initcall(typec_init);
 static void __exit typec_exit(void)
 {
 	usb_power_delivery_exit();
+	class_unregister(&dual_role_class);
 	class_unregister(&typec_class);
 	ida_destroy(&typec_index_ida);
 	bus_unregister(&typec_bus);

@@ -148,6 +148,19 @@ backups. Boot first without a charger and with the charge pump disabled.
   kernel command line, so `fs1815.fsm` failed with -ENOENT and the speaker
   amp never initialised. `/vendor/firmware` is now appended to the
   built-in firmware search path in `drivers/base/firmware_loader/main.c`.
+  The speaker BE link is a DPCM link with `no_pcm`, so its
+  `snd_soc_ops.startup` is not called; `fsm_speaker_onn()` is now also
+  called from `sm8250_be_hw_params_fixup()` for `PRIMARY_MI2S_RX` (and
+  off from `hw_free`).  sweet2's FS1815 expects 48 kHz/16-bit I2S
+  (BCLK 1.536 MHz), so the machine driver overrides sweet's 96 kHz/24-bit
+  setting when `of_machine_is_compatible("xiaomi,sweet2")`.
+- **USB Settings greyed out:** the vendor USB HAL is the legacy
+  `android.hardware.usb@1.3-service.dual_role_usb`, which enumerates
+  `/sys/class/dual_role_usb`, not mainline `/sys/class/typec`.  The
+  Type-C class now mirrors each port as a `dual_role_usb` device with
+  `supported_modes`, `mode`, `power_role`, `data_role` and
+  `usb_data_enabled`; that makes Settings see the port instead of
+  disabling the USB options.
 - **USB tethering:** the vendor property `vendor.usb.rndis.func.name` is
   `gsi`, but mainline 6.18 has `rndis.rndis` and no GSI gadget function.
   The gadget HAL therefore rejected the `rndis,adb` composition. A

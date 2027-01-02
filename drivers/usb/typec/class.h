@@ -87,6 +87,8 @@ struct typec_port {
 	 */
 	struct device			*usb2_dev;
 	struct device			*usb3_dev;
+	/* Android dual_role_usb compatibility device (USB HAL 1.3 reads it) */
+	struct device			*dr_dev;
 	ANDROID_KABI_RESERVE(1);
 };
 

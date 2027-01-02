@@ -4,6 +4,7 @@
 #include <dt-bindings/sound/qcom,q6afe.h>
 #include <linux/module.h>
 #include <linux/platform_device.h>
+#include <linux/of.h>
 #include <sound/soc.h>
 #include <sound/soc-dapm.h>
 #include <sound/pcm.h>
@@ -129,6 +130,15 @@ static int sm8250_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
 		return 0;
 	}
 
+#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
+	/*
+	 * El enlace BE no tiene substream PCM, así que su .startup() no se
+	 * llama en DPCM; el fixup de hw_params sí. Encender el FS1815 aquí
+	 * (es idempotente) para que el amplificador esté listo al arrancar
+	 * el stream del altavoz.
+	 */
+	fsm_speaker_onn();
+#endif
 	rate->min = rate->max = vx_mi2s_rate;
 	channels->min = channels->max = 2;
 	snd_mask_none(fmt);
@@ -226,6 +236,11 @@ static int sm8250_snd_hw_free(struct snd_pcm_substream *substream)
 	struct sm8250_snd_data *data = snd_soc_card_get_drvdata(rtd->card);
 	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
 
+#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
+	if (cpu_dai->id == PRIMARY_MI2S_RX)
+		fsm_speaker_off();
+#endif
+
 	return qcom_snd_sdw_hw_free(substream, &data->stream_prepared[cpu_dai->id]);
 }
 
@@ -295,6 +310,17 @@ static int sm8250_platform_probe(struct platform_device *pdev)
 	struct sm8250_snd_data *data;
 	struct device *dev = &pdev->dev;
 	int ret;
+
+	/*
+	 * sweet (Redmi Note 10 Pro) uses AW88263S on the primary MI2S at
+	 * 96 kHz/24-bit.  sweet2 uses a FourSemi FS1815, whose firmware and
+	 * driver (fsm_core.c: g_fsm_config.i2s_bclk = 1536000, srate = 48000)
+	 * expect plain 48 kHz/16-bit I2S.  Keep the 96k tuning only for sweet.
+	 */
+	if (of_machine_is_compatible("xiaomi,sweet2")) {
+		vx_mi2s_rate = 48000;
+		vx_mi2s_bits = 16;
+	}
 
 	card = devm_kzalloc(dev, sizeof(*card), GFP_KERNEL);
 	if (!card)
