@@ -190,18 +190,31 @@ backups. Boot first without a charger and with the charge pump disabled.
   (class-H) to `CLS_AB`; on 6.18 the class-H path stayed silent with
   every DAPM widget powered.  Speaker playback uses the ROM's
   `mixer_paths_overlay_static.xml` `speaker` route selected when no
-  wired device is present.  That overlay route sets `FSM_Scene=0` but
-  has **no** `EXT PA` control; the FS1815 pair is powered by the WCD937x
-  `AUX PGA`/`EAR PGA` DAPM events exactly as in 4.14, so those
-  `fsm_speaker_onn/off()` hooks must stay in `wcd937x.c`.  In addition,
-  the 4.14 mixer route feeds RX INT2 from RX1 and relies on the SoundWire
-  LO port being opened implicitly; mainline needs `LO Switch=1` (the
-  WCD937x SWR LO port, counterpart of `HPHL/HPHR Switch`) and uses
-  RX0 as the RX INT2 source (`RX INT2_1 MIX1 INP0=RX0`), as in the
-  known-working xun FS1815 mainline port.  The ramdisk adapts both
-  mixer paths accordingly; without `LO Switch` the speaker DAPM path
-  looks powered but stays silent and only the FS1815 power on/off pops
-  are heard.  The vendor HAL also reads a **`Backend DAI Name Table`**
+  wired device is present.  The working 6.18 speaker route is the full
+  stock path plus the SoundWire port switches that 4.14 opened
+  implicitly:
+
+  - `RX_MACRO RX0/RX1 MUX = AIF1_PB`
+  - `RX INT0_1 MIX1 INP0 = RX0` + `RX INT0 DEM MUX = CLSH_DSM_OUT`
+    (RX0 → EAR), `EAR_RDAC=1`, `RDAC3_MUX=RX1`, `RX_EAR Mode=ON`
+  - `RX INT2_1 MIX1 INP0 = RX1` (RX1 → AUX), `AUX_RDAC=1`
+  - `RX_RX0/RX_RX1/RX_RX2 Digital Volume=84`
+  - `RX HPH Mode = CLS_AB`
+  - **`HPHL Switch=1`** (opens the WCD937x HPH SoundWire port so WCD
+    RX1/`RDAC3`/EAR receive samples) and **`LO Switch=1`** (opens the
+    LO port so WCD RX3/`RDAC4`/AUX receive samples)
+  - `EXT PA = enable` (FS1815 on; the WCD937x `AUX PGA`/`EAR PGA` DAPM
+    hooks also call `fsm_speaker_onn/off()` and must stay in
+    `wcd937x.c`)
+
+  Do not use the shorter xun-style route (only `RX INT2` from `RX0`,
+  `AUX_RDAC`, `LO Switch`): on sweet2 it leaves the speaker silent even
+  though all DAPM widgets are `On`; the stock EAR+AUX path with both
+  `HPHL Switch` and `LO Switch` is what actually produces sound.
+  `HPHR Switch` is not required for the speaker path.  Without these
+  switches the speaker DAPM path looks powered but stays silent and
+  only the FS1815 power on/off pops are heard.  The vendor HAL also
+  reads a **`Backend DAI Name Table`**
   mixer control (`init_be_dai_name_table` in `msm8974/platform.c`);
   without it `platform_get_snd_device_backend_index()` returns `-EFAULT`
   and `send_app_type_cfg_for_device()` logs `Couldn't get the backend
