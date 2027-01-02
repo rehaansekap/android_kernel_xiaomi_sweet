@@ -17,6 +17,11 @@
 #include "q6afe.h"
 #include "q6routing.h"
 
+#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
+extern void fsm_speaker_onn(void);
+extern void fsm_speaker_off(void);
+#endif
+
 
 struct q6afe_dai_priv_data {
 	uint32_t sd_line_mask;
@@ -377,6 +382,10 @@ static void q6afe_dai_shutdown(struct snd_pcm_substream *substream,
 	if (!dai_data->is_port_started[dai->id])
 		return;
 
+#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
+	if (dai->id == PRIMARY_MI2S_RX)
+		fsm_speaker_off();
+#endif
 	rc = q6afe_port_stop(dai_data->port[dai->id]);
 	if (rc < 0)
 		dev_err(dai->dev, "fail to close AFE port (%d)\n", rc);
@@ -438,6 +447,10 @@ static int q6afe_dai_prepare(struct snd_pcm_substream *substream,
 
 	q6afe_port_send_cal(dai_data->port[dai->id], q6routing_port_acdb(dai->id));
 
+#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
+	if (dai->id == PRIMARY_MI2S_RX)
+		fsm_speaker_onn();
+#endif
 	rc = q6afe_port_start(dai_data->port[dai->id]);
 	if (rc < 0) {
 		dev_err(dai->dev, "fail to start AFE port %x\n", dai->id);

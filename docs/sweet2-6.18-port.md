@@ -154,6 +154,11 @@ backups. Boot first without a charger and with the charge pump disabled.
   off from `hw_free`).  sweet2's FS1815 expects 48 kHz/16-bit I2S
   (BCLK 1.536 MHz), so the machine driver overrides sweet's 96 kHz/24-bit
   setting when `of_machine_is_compatible("xiaomi,sweet2")`.
+  The BE `hw_params_fixup` alone was still not enough (the DPCM backend has
+  no PCM substream in this setup); `fsm_speaker_onn/off()` is now also
+  hooked at the AFE DAI level (`q6afe_dai_prepare` on start and its stop
+  callback when `dai->id == PRIMARY_MI2S_RX`) and at the WCD937x AUX/EAR PA
+  DAPM events, matching the 4.14 `wcd937x.c` hooks.
 - **USB Settings greyed out:** the vendor USB HAL is the legacy
   `android.hardware.usb@1.3-service.dual_role_usb`, which enumerates
   `/sys/class/dual_role_usb`, not mainline `/sys/class/typec`.  The
