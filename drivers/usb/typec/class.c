@@ -135,19 +135,23 @@ static ssize_t dr_usb_data_enabled_store(struct device *dev,
 	return count;
 }
 
-static DEVICE_ATTR(supported_modes, 0444, dr_supported_modes_show, NULL);
-static DEVICE_ATTR(mode, 0644, dr_mode_show, dr_mode_store);
-static DEVICE_ATTR(power_role, 0644, dr_power_role_show, dr_power_role_store);
-static DEVICE_ATTR(data_role, 0644, dr_data_role_show, dr_data_role_store);
-static DEVICE_ATTR(usb_data_enabled, 0644, dr_usb_data_enabled_show,
-		   dr_usb_data_enabled_store);
+#define DR_ATTR(_name, _mode, _show, _store) \
+	static struct device_attribute dr_attr_##_name = \
+		__ATTR(_name, _mode, _show, _store)
+
+DR_ATTR(supported_modes, 0444, dr_supported_modes_show, NULL);
+DR_ATTR(mode, 0644, dr_mode_show, dr_mode_store);
+DR_ATTR(power_role, 0644, dr_power_role_show, dr_power_role_store);
+DR_ATTR(data_role, 0644, dr_data_role_show, dr_data_role_store);
+DR_ATTR(usb_data_enabled, 0644, dr_usb_data_enabled_show,
+	dr_usb_data_enabled_store);
 
 static struct attribute *dual_role_attrs[] = {
-	&dev_attr_supported_modes.attr,
-	&dev_attr_mode.attr,
-	&dev_attr_power_role.attr,
-	&dev_attr_data_role.attr,
-	&dev_attr_usb_data_enabled.attr,
+	&dr_attr_supported_modes.attr,
+	&dr_attr_mode.attr,
+	&dr_attr_power_role.attr,
+	&dr_attr_data_role.attr,
+	&dr_attr_usb_data_enabled.attr,
 	NULL,
 };
 
