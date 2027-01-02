@@ -141,6 +141,13 @@ backups. Boot first without a charger and with the charge pump disabled.
   `qcom-vibrator-vaf` regulator driver now exposes the vibrator LDO
   (VSET_LB 0x40, EN_CTL 0x46) as `cam_vaf`; the DTS vibrator node uses
   `qcom,qpnp-vibrator-ldo` and both actuator nodes point to it.
+  The LDO voltage register (VSET_LB at 0x40) expects mV/1000, i.e.
+  `roundup(2800000, 8000) / 1000 = 2800` (`0x0af0`), not 350; writing 0
+  left the rail at 0 V even though `cam_vaf` reported enabled.
+- **Firmware loader:** this boot image has no `firmware_class.path` on the
+  kernel command line, so `fs1815.fsm` failed with -ENOENT and the speaker
+  amp never initialised. `/vendor/firmware` is now appended to the
+  built-in firmware search path in `drivers/base/firmware_loader/main.c`.
 - **USB tethering:** the vendor property `vendor.usb.rndis.func.name` is
   `gsi`, but mainline 6.18 has `rndis.rndis` and no GSI gadget function.
   The gadget HAL therefore rejected the `rndis,adb` composition. A

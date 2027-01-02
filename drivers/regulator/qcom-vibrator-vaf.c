@@ -28,7 +28,8 @@ struct vaf_reg {
 
 static int vaf_set_voltage(struct vaf_reg *vaf)
 {
-	u32 vlevel = DIV_ROUND_UP(VIB_LDO_VOLT_UV, VIB_LDO_STEP_UV) / 1000;
+	u32 vlevel = DIV_ROUND_UP(VIB_LDO_VOLT_UV, VIB_LDO_STEP_UV) *
+		      VIB_LDO_STEP_UV / 1000;
 	u8 reg[2] = { vlevel & 0xff, (vlevel >> 8) & 0xff };
 
 	return regmap_bulk_write(vaf->regmap, vaf->base + VIB_LDO_REG_VSET_LB,
