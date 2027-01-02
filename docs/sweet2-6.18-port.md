@@ -193,7 +193,15 @@ backups. Boot first without a charger and with the charge pump disabled.
   wired device is present.  That overlay route sets `FSM_Scene=0` but
   has **no** `EXT PA` control; the FS1815 pair is powered by the WCD937x
   `AUX PGA`/`EAR PGA` DAPM events exactly as in 4.14, so those
-  `fsm_speaker_onn/off()` hooks must stay in `wcd937x.c`.  The MBHC
+  `fsm_speaker_onn/off()` hooks must stay in `wcd937x.c`.  In addition,
+  the 4.14 mixer route feeds RX INT2 from RX1 and relies on the SoundWire
+  LO port being opened implicitly; mainline needs `LO Switch=1` (the
+  WCD937x SWR LO port, counterpart of `HPHL/HPHR Switch`) and uses
+  RX0 as the RX INT2 source (`RX INT2_1 MIX1 INP0=RX0`), as in the
+  known-working xun FS1815 mainline port.  The ramdisk adapts both
+  mixer paths accordingly; without `LO Switch` the speaker DAPM path
+  looks powered but stays silent and only the FS1815 power on/off pops
+  are heard.  The MBHC
   impedance ramp can fail and report the plug as LINEOUT;
   `wcd_mbhc_report_plug_removal()` now clears all wired jack bits,
   otherwise `SND_JACK_HEADSET` stays stuck after unplug and the HAL
