@@ -304,7 +304,7 @@ static void sm8250_add_be_ops(struct snd_soc_card *card)
 	}
 }
 
-/
+/*
  * The vendor audio HAL (msm8974/platform.c: init_be_dai_name_table) reads
  * a "Backend DAI Name Table" mixer control to map the interface strings in
  * audio_platform_info_intcodec.xml ("RX_CDC_DMA_RX_0", ...) to the ADSP
