@@ -5,6 +5,7 @@
 #include <linux/module.h>
 #include <linux/platform_device.h>
 #include <linux/of.h>
+#include <linux/string.h>
 #include <sound/soc.h>
 #include <sound/soc-dapm.h>
 #include <sound/pcm.h>
@@ -42,6 +43,144 @@ static unsigned int vx_mi2s_bclk(void)
 {
 	/* Como get_mi2s_bits_per_sample(): 24 bits ocupan una ranura de 32 */
 	return vx_mi2s_rate * 2 * (vx_mi2s_bits == 16 ? 16 : 32);
+}
+
+/*
+ * Configuración de los backends que la HAL de la ROM ajusta con los controles
+ * «... SampleRate / Format / Channels» (los mismos que el sm6150.c del 4.14).
+ * Sin estos controles la HAL no puede poner el tono de ultrasonido a 96 kHz
+ * (usecase 71: 96 kHz/24 bits/1 canal para handset, 2 para altavoz) y el
+ * fixup lo bajaba a 48 kHz/16 bits: el tono se volvía audible como pop.
+ */
+struct vx_be_cfg {
+	unsigned int rate;
+	unsigned int bits;
+	unsigned int channels;
+};
+
+static struct vx_be_cfg vx_wsa_rx0 = { 48000, 16, 2 };
+static struct vx_be_cfg vx_rx0 = { 48000, 16, 2 };
+static struct vx_be_cfg vx_tx3 = { 48000, 16, 2 };
+static struct vx_be_cfg vx_tx4 = { 96000, 16, 1 };
+static struct vx_be_cfg vx_mi2s_cfg = { 48000, 16, 2 };
+
+static const char * const vx_fmt_text[] = { "S16_LE", "S24_LE", "S24_3LE", "S32_LE" };
+static const char * const vx_ch_text[] = { "One", "Two" };
+static const char * const vx_rate_text[] = {
+	"KHZ_8", "KHZ_11P025", "KHZ_16", "KHZ_22P05", "KHZ_32", "KHZ_44P1",
+	"KHZ_48", "KHZ_88P2", "KHZ_96", "KHZ_176P4", "KHZ_192",
+	"KHZ_352P8", "KHZ_384"
+};
+static SOC_ENUM_SINGLE_EXT_DECL(vx_fmt_enum, vx_fmt_text);
+static SOC_ENUM_SINGLE_EXT_DECL(vx_ch_enum, vx_ch_text);
+static SOC_ENUM_SINGLE_EXT_DECL(vx_rate_enum, vx_rate_text);
+
+static const unsigned int vx_rate_vals[] = {
+	8000, 11025, 16000, 22050, 32000, 44100, 48000, 88200, 96000,
+	176400, 192000, 352800, 384000
+};
+
+static unsigned int vx_rate_idx(unsigned int rate)
+{
+	unsigned int i;
+
+	for (i = 0; i < ARRAY_SIZE(vx_rate_vals); i++)
+		if (vx_rate_vals[i] == rate)
+			return i;
+	return 6;
+}
+
+static unsigned int vx_fmt_idx(unsigned int bits)
+{
+	switch (bits) {
+	case 24:
+		return 1;
+	case 32:
+		return 3;
+	case 16:
+	default:
+		return 0;
+	}
+}
+
+static unsigned int vx_fmt_bits(unsigned int idx)
+{
+	switch (idx) {
+	case 1:
+	case 2:
+		return 24;
+	case 3:
+		return 32;
+	case 0:
+	default:
+		return 16;
+	}
+}
+
+static unsigned int vx_fmt_code(unsigned int bits)
+{
+	return bits == 32 ? SNDRV_PCM_FORMAT_S32_LE :
+	       bits == 24 ? SNDRV_PCM_FORMAT_S24_LE :
+	       SNDRV_PCM_FORMAT_S16_LE;
+}
+
+static struct vx_be_cfg *vx_cfg_from_name(const char *name)
+{
+	if (strstr(name, "WSA_CDC_DMA_RX_0"))
+		return &vx_wsa_rx0;
+	if (strstr(name, "RX_CDC_DMA_RX_0"))
+		return &vx_rx0;
+	if (strstr(name, "TX_CDC_DMA_TX_3"))
+		return &vx_tx3;
+	if (strstr(name, "TX_CDC_DMA_TX_4"))
+		return &vx_tx4;
+	if (strstr(name, "PRIM_MI2S_RX"))
+		return &vx_mi2s_cfg;
+	return NULL;
+}
+
+static int vx_be_enum_get(struct snd_kcontrol *kcontrol,
+			  struct snd_ctl_elem_value *ucontrol)
+{
+	struct vx_be_cfg *cfg = vx_cfg_from_name(kcontrol->id.name);
+
+	if (!cfg)
+		return -EINVAL;
+	if (strstr(kcontrol->id.name, "Channels"))
+		ucontrol->value.enumerated.item[0] = cfg->channels - 1;
+	else if (strstr(kcontrol->id.name, "Format"))
+		ucontrol->value.enumerated.item[0] = vx_fmt_idx(cfg->bits);
+	else
+		ucontrol->value.enumerated.item[0] = vx_rate_idx(cfg->rate);
+	return 0;
+}
+
+static int vx_be_enum_put(struct snd_kcontrol *kcontrol,
+			  struct snd_ctl_elem_value *ucontrol)
+{
+	struct vx_be_cfg *cfg = vx_cfg_from_name(kcontrol->id.name);
+	unsigned int v = ucontrol->value.enumerated.item[0];
+
+	if (!cfg)
+		return -EINVAL;
+	if (strstr(kcontrol->id.name, "Channels")) {
+		if (v > 1)
+			v = 1;
+		cfg->channels = v + 1;
+	} else if (strstr(kcontrol->id.name, "Format")) {
+		if (v >= ARRAY_SIZE(vx_fmt_text))
+			v = 0;
+		cfg->bits = vx_fmt_bits(v);
+	} else {
+		if (v >= ARRAY_SIZE(vx_rate_vals))
+			v = 6;
+		cfg->rate = vx_rate_vals[v];
+	}
+	if (cfg == &vx_mi2s_cfg) {
+		vx_mi2s_rate = cfg->rate;
+		vx_mi2s_bits = cfg->bits;
+	}
+	return 1;
 }
 
 struct sm8250_snd_data {
@@ -116,36 +255,43 @@ static int sm8250_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
 	struct snd_mask *fmt = hw_param_mask(params, SNDRV_PCM_HW_PARAM_FORMAT);
 	struct snd_soc_dai *cpu_dai = snd_soc_rtd_to_cpu(rtd, 0);
 
-	/* sweet: micro de la proximidad por ultrasonido, como en sm6150.c */
-	if (cpu_dai->id == TX_CODEC_DMA_TX_4) {
-		rate->min = rate->max = 96000;
-		channels->min = channels->max = 1;
-		return 0;
+	struct vx_be_cfg *cfg = NULL;
+
+	switch (cpu_dai->id) {
+	case WSA_CODEC_DMA_RX_0:
+		cfg = &vx_wsa_rx0;
+		break;
+	case RX_CODEC_DMA_RX_0:
+		cfg = &vx_rx0;
+		break;
+	case TX_CODEC_DMA_TX_3:
+		cfg = &vx_tx3;
+		break;
+	case TX_CODEC_DMA_TX_4:
+		cfg = &vx_tx4;
+		break;
+	case PRIMARY_MI2S_RX:
+		cfg = &vx_mi2s_cfg;
+		break;
+	default:
+		break;
 	}
 
-	/* sweet: solo el MI2S de los AW88263S va a 96 kHz; el resto, como upstream */
-	if (cpu_dai->id != PRIMARY_MI2S_RX) {
-		rate->min = rate->max = 48000;
-		channels->min = channels->max = 2;
-		return 0;
-	}
-
+	if (cfg) {
 #if IS_ENABLED(CONFIG_SND_SOC_FS1815)
-	/*
-	 * El enlace BE no tiene substream PCM, así que su .startup() no se
-	 * llama en DPCM; el fixup de hw_params sí. Encender el FS1815 aquí
-	 * (es idempotente) para que el amplificador esté listo al arrancar
-	 * el stream del altavoz.
-	 */
-	fsm_speaker_onn();
+		if (cpu_dai->id == PRIMARY_MI2S_RX)
+			fsm_speaker_onn();
 #endif
-	rate->min = rate->max = vx_mi2s_rate;
-	channels->min = channels->max = 2;
-	snd_mask_none(fmt);
-	snd_mask_set_format(fmt, vx_mi2s_bits == 32 ? SNDRV_PCM_FORMAT_S32_LE :
-				 vx_mi2s_bits == 24 ? SNDRV_PCM_FORMAT_S24_LE :
-				 SNDRV_PCM_FORMAT_S16_LE);
+		rate->min = rate->max = cfg->rate;
+		channels->min = channels->max = cfg->channels;
+		snd_mask_none(fmt);
+		snd_mask_set_format(fmt, vx_fmt_code(cfg->bits));
+		return 0;
+	}
 
+	/* Resto de backends: como upstream (48 kHz, 2 canales). */
+	rate->min = rate->max = 48000;
+	channels->min = channels->max = 2;
 	return 0;
 }
 
@@ -355,6 +501,39 @@ static int vx_be_dai_table_get(struct snd_kcontrol *kcontrol,
 	return 0;
 }
 
+static const struct snd_kcontrol_new vx_be_cfg_controls[] = {
+	SOC_ENUM_EXT("WSA_CDC_DMA_RX_0 Channels", vx_ch_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+	SOC_ENUM_EXT("WSA_CDC_DMA_RX_0 Format", vx_fmt_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+	SOC_ENUM_EXT("WSA_CDC_DMA_RX_0 SampleRate", vx_rate_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+	SOC_ENUM_EXT("RX_CDC_DMA_RX_0 Channels", vx_ch_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+	SOC_ENUM_EXT("RX_CDC_DMA_RX_0 Format", vx_fmt_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+	SOC_ENUM_EXT("RX_CDC_DMA_RX_0 SampleRate", vx_rate_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+	SOC_ENUM_EXT("TX_CDC_DMA_TX_3 Channels", vx_ch_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+	SOC_ENUM_EXT("TX_CDC_DMA_TX_3 Format", vx_fmt_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+	SOC_ENUM_EXT("TX_CDC_DMA_TX_3 SampleRate", vx_rate_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+	SOC_ENUM_EXT("TX_CDC_DMA_TX_4 Channels", vx_ch_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+	SOC_ENUM_EXT("TX_CDC_DMA_TX_4 Format", vx_fmt_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+	SOC_ENUM_EXT("TX_CDC_DMA_TX_4 SampleRate", vx_rate_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+	SOC_ENUM_EXT("PRIM_MI2S_RX Channels", vx_ch_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+	SOC_ENUM_EXT("PRIM_MI2S_RX Format", vx_fmt_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+	SOC_ENUM_EXT("PRIM_MI2S_RX SampleRate", vx_rate_enum,
+		     vx_be_enum_get, vx_be_enum_put),
+};
+
 static const struct snd_kcontrol_new vx_be_dai_controls[] = {
 	{
 		.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
@@ -382,6 +561,9 @@ static int sm8250_platform_probe(struct platform_device *pdev)
 		vx_mi2s_rate = 48000;
 		vx_mi2s_bits = 16;
 	}
+	vx_mi2s_cfg.rate = vx_mi2s_rate;
+	vx_mi2s_cfg.bits = vx_mi2s_bits;
+	vx_mi2s_cfg.channels = 2;
 
 	card = devm_kzalloc(dev, sizeof(*card), GFP_KERNEL);
 	if (!card)
@@ -409,6 +591,11 @@ static int sm8250_platform_probe(struct platform_device *pdev)
 
 		if (err)
 			dev_warn(dev, "no se pudo añadir Backend DAI Name Table: %d\n",
+				 err);
+		err = snd_soc_add_card_controls(card, vx_be_cfg_controls,
+							ARRAY_SIZE(vx_be_cfg_controls));
+		if (err)
+			dev_warn(dev, "no se pudo añadir controles de backend: %d\n",
 				 err);
 	}
 	return ret;
