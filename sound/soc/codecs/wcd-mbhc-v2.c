@@ -312,7 +312,16 @@ static void wcd_micbias_disable(struct wcd_mbhc *mbhc)
 static void wcd_mbhc_report_plug_removal(struct wcd_mbhc *mbhc,
 					 enum snd_jack_types jack_type)
 {
-	mbhc->hph_status &= ~jack_type;
+	/*
+	 * sweet2: the 6.18 WCD937x impedance measurement can fail and the
+	 * MBHC core then reports the plug as LINEOUT while the jack status
+	 * still has the HEADSET bits.  Removing only jack_type leaves
+	 * SND_JACK_HEADSET stuck forever, so Android keeps routing to the
+	 * (now unplugged) headset.  A physical removal must clear every
+	 * wired output type.
+	 */
+	mbhc->hph_status &= ~(SND_JACK_HEADSET | SND_JACK_HEADPHONE |
+			      SND_JACK_LINEOUT);
 	/*
 	 * cancel possibly scheduled btn work and
 	 * report release if we reported button press
