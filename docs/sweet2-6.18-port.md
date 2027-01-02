@@ -213,7 +213,15 @@ backups. Boot first without a charger and with the charge pump disabled.
   `HPHL Switch` and `LO Switch` is what actually produces sound.
   `HPHR Switch` is not required for the speaker path.  Without these
   switches the speaker DAPM path looks powered but stays silent and
-  only the FS1815 power on/off pops are heard.  The vendor HAL also
+  only the FS1815 power on/off pops are heard.  The final blocker for
+  speaker playback was **AFE calibration for the speaker ACDB id
+  10011**: with `q6cal.afe=1` the ADSP receives the speaker AFE
+  topology/`AFE_COMMON_RX`/`AFE_HW_DELAY` and outputs silence even with
+  every DAPM widget on; `q6cal.afe=0` makes the speaker play while ADM
+  topology/calibration (`q6cal.rx=1`) still applies.  `q6afe_port_send_cal()`
+  now returns early for `acdb_id == 10011`, so only the sweet2 speaker
+  skips AFE calibration and headphones/voice/mics keep theirs.
+  The vendor HAL also
   reads a **`Backend DAI Name Table`**
   mixer control (`init_be_dai_name_table` in `msm8974/platform.c`);
   without it `platform_get_snd_device_backend_index()` returns `-EFAULT`
