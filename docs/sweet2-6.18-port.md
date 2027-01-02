@@ -185,6 +185,25 @@ backups. Boot first without a charger and with the charge pump disabled.
   so `snd_soc_dapm_add_routes()` fails the whole card probe with
   "Failed to add route VA_MCLK(*) -> ..." and the ALSA card never
   registers (no sound cards at all).
+  After the card was fixed, wired headphones played only after changing
+  the WCD937x headphone mode from the ROM's default `CLS_H_LOHIFI`
+  (class-H) to `CLS_AB`; on 6.18 the class-H path stayed silent with
+  every DAPM widget powered.  Speaker playback uses the ROM's
+  `mixer_paths_overlay_static.xml` `speaker` route selected when no
+  wired device is present.  That overlay route sets `FSM_Scene=0` but
+  has **no** `EXT PA` control; the FS1815 pair is powered by the WCD937x
+  `AUX PGA`/`EAR PGA` DAPM events exactly as in 4.14, so those
+  `fsm_speaker_onn/off()` hooks must stay in `wcd937x.c`.  The MBHC
+  impedance ramp can fail and report the plug as LINEOUT;
+  `wcd_mbhc_report_plug_removal()` now clears all wired jack bits,
+  otherwise `SND_JACK_HEADSET` stays stuck after unplug and the HAL
+  keeps routing to the unplugged headphones instead of the speaker.
+  Bluetooth A2DP: the vendor ROM has no offload-disabled policy and no
+  `bluetooth_qti_audio_policy_configuration.xml`; with offload disabled
+  and no `SLIM_7` route in 6.18 the primary HAL returned "A2DP profile
+  is not ready".  The ramdisk now removes `BT A2DP *` from the primary
+  module and adds a plain AOSP `bluetooth` module with PCM `a2dp output`
+  routes when the vendor policy lacks one.
 - **USB Settings greyed out:** the vendor USB HAL is the legacy
   `android.hardware.usb@1.3-service.dual_role_usb`, which enumerates
   `/sys/class/dual_role_usb`, not mainline `/sys/class/typec`.  The
