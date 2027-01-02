@@ -208,7 +208,14 @@ backups. Boot first without a charger and with the charge pump disabled.
   index for snd device speaker ret=-14`, so the ADSP never receives the
   speaker backend id in `Audio Stream N App Type Cfg`.  `sm8250.c` now
   exposes the 4.14-format table (`"RX_CDC_DMA_RX_0"` → 170,
-  `"TX_CDC_DMA_TX_3"` → 177, ...) after registering the card.  The MBHC
+  `"TX_CDC_DMA_TX_3"` → 177, ...) after registering the card.  Even with
+  the table, the AUX output stayed muted: the 6.18 WCD937x driver lacked
+  the AUX DAC enable bit that newer upstream sets —
+  `wcd937x_codec_aux_dac_event()` must set `WCD937X_AUX_AUXPA` BIT(4),
+  and `wcd937x_codec_enable_aux_pa()` must set `WCD937X_ANA_RX_SUPPLIES`
+  BIT(6)/BIT(7) (cleared on PMD).  Register 0x3128 read `0x80` (AUX PGA
+  on, bit4 off); without bit4 the AUX RDAC/PGA are powered but the AUX
+  DAC is muted, producing only the FS1815 on/off pops.  The MBHC
   impedance ramp can fail and report the plug as LINEOUT;
   `wcd_mbhc_report_plug_removal()` now clears all wired jack bits,
   otherwise `SND_JACK_HEADSET` stays stuck after unplug and the HAL
