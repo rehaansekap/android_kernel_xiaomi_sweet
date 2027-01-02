@@ -180,8 +180,11 @@ backups. Boot first without a charger and with the charge pump disabled.
   were removed so the HAL owns `EXT PA`.  Also added the 4.14
   `RX_EAR Mode` (`OFF`/`ON`) alias in `lpass-rx-macro.c` (mainline
   renamed it `RX_EAR Mode Switch`), and restored the missing
-  `RX AIF* PB/VA_MCLK`, `HPHL_OUT/VA_MCLK`, `HPHR_OUT/VA_MCLK`,
-  `AUX_OUT/VA_MCLK` and `IN3_AUX/AUX_OUT` routes in the sound card DTS.
+  `IN3_AUX/AUX_OUT` route in the sound card DTS.  Do **not** copy
+  4.14's `* /VA_MCLK` routes: mainline 6.18 has no `VA_MCLK` widget,
+  so `snd_soc_dapm_add_routes()` fails the whole card probe with
+  "Failed to add route VA_MCLK(*) -> ..." and the ALSA card never
+  registers (no sound cards at all).
 - **USB Settings greyed out:** the vendor USB HAL is the legacy
   `android.hardware.usb@1.3-service.dual_role_usb`, which enumerates
   `/sys/class/dual_role_usb`, not mainline `/sys/class/typec`.  The
