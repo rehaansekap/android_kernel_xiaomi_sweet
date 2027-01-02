@@ -150,6 +150,19 @@ adaptar() {
 }
 adaptar /vendor/etc/mixer_paths_idp.xml $W/mixer_paths_idp.xml
 adaptar /vendor/etc/mixer_paths_overlay_static.xml $W/mixer_paths_overlay_static.xml
+# 6.18+WCD937x: el altavoz sale por RDAC/AUX y necesita el puerto SoundWire
+# LO abierto (LO Switch), que 4.14 abría solo; además el vendor enruta
+# RX INT2_1 desde RX1, cuya ruta no queda encendida en el driver upstream.
+# La combinación probada en mainline (xun) usa RX0 y LO Switch.
+for f in $W/mixer_paths_idp.xml $W/mixer_paths_overlay_static.xml; do
+  sed -E 's#<ctl name="RX INT2_1 MIX1 INP0" value="RX1" />#<ctl name="RX INT2_1 MIX1 INP0" value="RX0" />#g' "$f" > "$f.2"
+  awk '
+    /<path name="speaker">/ { spk = 1 }
+    spk && /AUX_RDAC Switch/ { print; print "        <ctl name=\"LO Switch\" value=\"1\" />"; next }
+    /<\/path>/ { spk = 0 }
+    { print }' "$f.2" > "$f"
+  rm -f "$f.2"
+done
 P=/vendor/etc/audio_platform_info_intcodec.xml
 # (sed de toybox: las alternativas solo con -E)
 sed -E -e 's#(USECASE_AUDIO_PLAYBACK_LOW_LATENCY" type="out" id=")[0-9-]+#\1'$LL'#' \
