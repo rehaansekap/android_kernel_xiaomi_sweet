@@ -22,6 +22,7 @@
 #if IS_ENABLED(CONFIG_SND_SOC_FS1815)
 extern void fsm_speaker_onn(void);
 extern void fsm_speaker_off(void);
+extern void fsm_add_codec_controls(struct snd_soc_component *component);
 #endif
 #include <sound/tlv.h>
 
@@ -782,14 +783,8 @@ static int wcd937x_codec_enable_aux_pa(struct snd_soc_dapm_widget *w,
 						      WCD937X_ANA_RX_SUPPLIES,
 						      BIT(1), BIT(1));
 		enable_irq(wcd937x->aux_pdm_wd_int);
-#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
-		fsm_speaker_onn();
-#endif
 		break;
 	case SND_SOC_DAPM_PRE_PMD:
-#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
-		fsm_speaker_off();
-#endif
 		disable_irq_nosync(wcd937x->aux_pdm_wd_int);
 		break;
 	case SND_SOC_DAPM_POST_PMD:
@@ -846,14 +841,8 @@ static int wcd937x_codec_enable_ear_pa(struct snd_soc_dapm_widget *w,
 			enable_irq(wcd937x->aux_pdm_wd_int);
 		else
 			enable_irq(wcd937x->hphl_pdm_wd_int);
-#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
-		fsm_speaker_onn();
-#endif
 		break;
 	case SND_SOC_DAPM_PRE_PMD:
-#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
-		fsm_speaker_off();
-#endif
 		if (wcd937x->ear_rx_path & EAR_RX_PATH_AUX)
 			disable_irq_nosync(wcd937x->aux_pdm_wd_int);
 		else
@@ -2655,6 +2644,16 @@ static int wcd937x_soc_codec_probe(struct snd_soc_component *component)
 		dev_err(component->dev, "mbhc initialization failed\n");
 		goto err_free_irqs;
 	}
+
+#if IS_ENABLED(CONFIG_SND_SOC_FS1815)
+	/*
+	 * Expose the FSM ("EXT PA", "FSM_Scene", "FSM_Init") controls on the
+	 * card, like the 4.14 machine driver did.  The audio HAL's speaker
+	 * path ends with "EXT PA=enable/disable", which turns the FS1815
+	 * pair on/off at the right point of the speaker path sequence.
+	 */
+	fsm_add_codec_controls(component);
+#endif
 
 	return ret;
 

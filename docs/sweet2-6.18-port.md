@@ -166,6 +166,22 @@ backups. Boot first without a charger and with the charge pump disabled.
   `SND_SOC_DAIFMT_BP_FP` and programs the LPASS bit clock from the port's
   sample rate/width. Without this the FS1815 was powered but received no
   valid I2S data (random crackle/pops instead of music).
+  **Correction:** the sweet2 ROM's `audio_platform_info_intcodec.xml`
+  routes speaker playback through `RX_CDC_DMA_RX_0` (WCD937x EAR/AUX
+  analog outputs), not through `Primary Spkr Playback`; the MI2S clock
+  fix is therefore not the speaker path.  The real missing piece was the
+  FSM ASoC control set: 4.14's machine driver called
+  `fsm_add_codec_controls()` on the WCD937x codec, exposing `EXT PA`
+  (plus `FSM_Scene`/`FSM_Init`).  The ROM speaker mixer path ends with
+  `EXT PA=enable` and resets it to `disable`, so without this control the
+  HAL could never turn the FS1815 on/off at the correct route transition
+  and only the watchdog/DAPM hooks toggled it (pops).  The controls are
+  now added from `wcd937x_soc_codec_probe()`, and the AUX/EAR DAPM hooks
+  were removed so the HAL owns `EXT PA`.  Also added the 4.14
+  `RX_EAR Mode` (`OFF`/`ON`) alias in `lpass-rx-macro.c` (mainline
+  renamed it `RX_EAR Mode Switch`), and restored the missing
+  `RX AIF* PB/VA_MCLK`, `HPHL_OUT/VA_MCLK`, `HPHR_OUT/VA_MCLK`,
+  `AUX_OUT/VA_MCLK` and `IN3_AUX/AUX_OUT` routes in the sound card DTS.
 - **USB Settings greyed out:** the vendor USB HAL is the legacy
   `android.hardware.usb@1.3-service.dual_role_usb`, which enumerates
   `/sys/class/dual_role_usb`, not mainline `/sys/class/typec`.  The

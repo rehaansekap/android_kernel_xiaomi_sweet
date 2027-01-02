@@ -738,6 +738,10 @@ static const char * const rx_echo_mux_text[] = {
 
 static const struct soc_enum rx_macro_hph_pwr_mode_enum =
 		SOC_ENUM_SINGLE_EXT(2, rx_macro_hph_pwr_mode_text);
+
+static const char *const rx_macro_ear_mode_text[] = {"OFF", "ON"};
+static const struct soc_enum rx_macro_ear_mode_enum =
+		SOC_ENUM_SINGLE_EXT(2, rx_macro_ear_mode_text);
 static const struct soc_enum rx_mix_tx2_mux_enum =
 		SOC_ENUM_SINGLE(CDC_RX_INP_MUX_RX_MIX_CFG5, 0, 4, rx_echo_mux_text);
 static const struct soc_enum rx_mix_tx1_mux_enum =
@@ -3026,6 +3030,10 @@ static const struct snd_kcontrol_new rx_macro_snd_controls[] = {
 		rx_macro_get_compander, rx_macro_set_compander),
 
 	SOC_SINGLE_EXT("RX_EAR Mode Switch", SND_SOC_NOPM, 0, 1, 0,
+		rx_macro_get_ear_mode, rx_macro_put_ear_mode),
+
+	/* sweet: nombre del 4.14 ("ON"/"OFF"), usado por la ROM */
+	SOC_ENUM_EXT("RX_EAR Mode", rx_macro_ear_mode_enum,
 		rx_macro_get_ear_mode, rx_macro_put_ear_mode),
 
 	SOC_SINGLE_EXT("RX_HPH HD2 Mode Switch", SND_SOC_NOPM, 0, 1, 0,
