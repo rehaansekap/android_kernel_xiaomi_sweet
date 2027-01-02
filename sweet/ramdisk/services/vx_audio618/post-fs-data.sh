@@ -73,17 +73,30 @@ ruta() {
 }
 ruta handset '        <ctl name="Speaker Profile Set" value="Receiver" />' \
              '        <ctl name="Bottom PCM Playback Volume" value="720" />'
-# Altavoz: secuencia mínima probada en mainline (xun) para WCD937x+FS1815:
-# RX INT2 -> SoundWire LO -> WCD AUX_RDAC.  Las rutas extra del 4.14 (EAR,
-# RDAC3_MUX, RX_EAR Mode, RX INT0/1) dejan el AUX sin datos en 6.18.
-ruta speaker '        <ctl name="Speaker Profile Set" value="Music" />' \
-             '        <ctl name="FSM_Scene" value="0" />' \
-             '        <ctl name="RX_MACRO RX0 MUX" value="AIF1_PB" />' \
-             '        <ctl name="RX INT2_1 MIX1 INP0" value="RX0" />' \
-             '        <ctl name="RX_RX2 Digital Volume" value="84" />' \
+# Altavoz (sweet2): la ruta completa de stock funciona en 6.18, pero hay que
+# abrir a mano los puertos SoundWire que el 4.14 abría solo:
+#   - RX INT0/RX0 -> EAR (RDAC3_MUX=RX1) necesita HPHL Switch=1;
+#   - RX INT2/RX1 -> AUX necesita LO Switch=1;
+#   - EXT PA=enable enciende los FS1815 (el hook de DAPM también, pero así se
+#     reproduce la ruta de fábrica tal cual).
+# La ruta mínima de xun (solo AUX, RX INT2 desde RX0) deja el altavoz mudo en
+# sweet2; la combinación stock + HPHL/LO es la verificada por el usuario.
+ruta speaker '        <ctl name="RX_MACRO RX0 MUX" value="AIF1_PB" />' \
+             '        <ctl name="RX_MACRO RX1 MUX" value="AIF1_PB" />' \
+             '        <ctl name="RX INT0_1 MIX1 INP0" value="RX0" />' \
+             '        <ctl name="RX INT0 DEM MUX" value="CLSH_DSM_OUT" />' \
+             '        <ctl name="EAR_RDAC Switch" value="1" />' \
+             '        <ctl name="RDAC3_MUX" value="RX1" />' \
+             '        <ctl name="RX_EAR Mode" value="ON" />' \
+             '        <ctl name="RX INT2_1 MIX1 INP0" value="RX1" />' \
              '        <ctl name="RX HPH Mode" value="CLS_AB" />' \
+             '        <ctl name="AUX_RDAC Switch" value="1" />' \
+             '        <ctl name="HPHL Switch" value="1" />' \
              '        <ctl name="LO Switch" value="1" />' \
-             '        <ctl name="AUX_RDAC Switch" value="1" />'
+             '        <ctl name="RX_RX2 Digital Volume" value="84" />' \
+             '        <ctl name="RX_RX0 Digital Volume" value="84" />' \
+             '        <ctl name="RX_RX1 Digital Volume" value="84" />' \
+             '        <ctl name="EXT PA" value="enable" />'
 MICS='handset-mic speaker-mic dmic-endfire handset-dmic-endfire speaker-dmic-endfire camcorder-dmic handset-dmic-music handset-dmic-voice handset-stereo-dmic-ef asr-mic'
 for n in $MICS; do ruta $n "$AMIC1"; done
 RUTAS="handset|speaker|$(echo $MICS | tr ' ' '|')"
