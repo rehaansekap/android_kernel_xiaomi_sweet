@@ -201,7 +201,14 @@ backups. Boot first without a charger and with the charge pump disabled.
   known-working xun FS1815 mainline port.  The ramdisk adapts both
   mixer paths accordingly; without `LO Switch` the speaker DAPM path
   looks powered but stays silent and only the FS1815 power on/off pops
-  are heard.  The MBHC
+  are heard.  The vendor HAL also reads a **`Backend DAI Name Table`**
+  mixer control (`init_be_dai_name_table` in `msm8974/platform.c`);
+  without it `platform_get_snd_device_backend_index()` returns `-EFAULT`
+  and `send_app_type_cfg_for_device()` logs `Couldn't get the backend
+  index for snd device speaker ret=-14`, so the ADSP never receives the
+  speaker backend id in `Audio Stream N App Type Cfg`.  `sm8250.c` now
+  exposes the 4.14-format table (`"RX_CDC_DMA_RX_0"` → 170,
+  `"TX_CDC_DMA_TX_3"` → 177, ...) after registering the card.  The MBHC
   impedance ramp can fail and report the plug as LINEOUT;
   `wcd_mbhc_report_plug_removal()` now clears all wired jack bits,
   otherwise `SND_JACK_HEADSET` stays stuck after unplug and the HAL
