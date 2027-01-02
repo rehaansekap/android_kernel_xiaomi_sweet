@@ -1345,6 +1345,16 @@ void q6afe_port_send_cal(struct q6afe_port *port, int acdb_id)
 	__le32 topo[2];
 	int topology, ret;
 
+	/*
+	 * sweet2: the speaker ACDB id (10011) has an AFE topology/calibration
+	 * that makes the ADSP output silent on mainline 6.18 even though ADM
+	 * topology/calibration and the codec path are correct.  Skipping only
+	 * the AFE calibration for the speaker keeps ADM calibration (rx) and
+	 * all other devices (headphones, voice, mics) calibrated.
+	 */
+	if (acdb_id == 10011)
+		return;
+
 	topology = q6cal_afe_topology(path, acdb_id);
 	if (topology < 0)
 		return;
