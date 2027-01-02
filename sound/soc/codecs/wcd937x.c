@@ -1298,12 +1298,22 @@ static int wcd937x_rx_hph_mode_put(struct snd_kcontrol *kcontrol,
 	case CLS_H_HIFI:
 	case CLS_H_LP:
 	case CLS_AB:
-	case CLS_H_LOHIFI:
 	case CLS_H_ULP:
 	case CLS_AB_LP:
 	case CLS_AB_HIFI:
 	case CLS_AB_LOHIFI:
 		wcd937x->hph_mode = mode_val;
+		return 1;
+	case CLS_H_LOHIFI:
+		/*
+		 * sweet2: the 4.14 ROM mixer paths select CLS_H_LOHIFI for
+		 * headphones, which needs the WCD937x class-H CLSH SoundWire
+		 * port.  On mainline 6.18 that path stays silent although all
+		 * DAPM widgets are powered; class-AB uses the same analog
+		 * RX1/RX2 -> HPH path as the working speaker route and does
+		 * not depend on CLSH.
+		 */
+		wcd937x->hph_mode = CLS_AB;
 		return 1;
 	}
 
