@@ -304,6 +304,67 @@ static void sm8250_add_be_ops(struct snd_soc_card *card)
 	}
 }
 
+/
+ * The vendor audio HAL (msm8974/platform.c: init_be_dai_name_table) reads
+ * a "Backend DAI Name Table" mixer control to map the interface strings in
+ * audio_platform_info_intcodec.xml ("RX_CDC_DMA_RX_0", ...) to the ADSP
+ * backend id that it puts into the "Audio Stream N App Type Cfg" control.
+ * Without this control platform_get_snd_device_backend_index() fails with
+ * -EFAULT and send_app_type_cfg_for_device() logs "Couldn't get the backend
+ * index ... ret=-14" (speaker stays silent on the ROM HAL).  The numeric
+ * ids are the 4.14 MSM_BACKEND_DAI_* enum values; the struct layout must
+ * match HAL's struct be_dai_name_struct { u32 be_id; char be_name[24]; }.
+ */
+struct vx_be_dai_name {
+	u32 be_id;
+	char be_name[24];
+} __packed;
+
+static const struct vx_be_dai_name vx_be_dai_names[] = {
+	{ 170, "RX_CDC_DMA_RX_0" },
+	{ 172, "RX_CDC_DMA_RX_1" },
+	{ 174, "RX_CDC_DMA_RX_2" },
+	{ 176, "RX_CDC_DMA_RX_3" },
+	{ 171, "TX_CDC_DMA_TX_0" },
+	{ 173, "TX_CDC_DMA_TX_1" },
+	{ 175, "TX_CDC_DMA_TX_2" },
+	{ 177, "TX_CDC_DMA_TX_3" },
+	{ 179, "TX_CDC_DMA_TX_4" },
+	{ 163, "WSA_CDC_DMA_RX_0" },
+	{ 32, "SLIMBUS_7_RX" },
+	{ 33, "SLIMBUS_7_TX" },
+	{ 43, "PRI_MI2S_RX" },
+	{ 44, "PRI_MI2S_TX" },
+	{ 17, "MI2S_RX" },
+	{ 135, "INT_BT_A2DP_RX" },
+};
+
+static int vx_be_dai_table_info(struct snd_kcontrol *kcontrol,
+				struct snd_ctl_elem_info *uinfo)
+{
+	uinfo->type = SNDRV_CTL_ELEM_TYPE_BYTES;
+	uinfo->count = sizeof(vx_be_dai_names);
+	return 0;
+}
+
+static int vx_be_dai_table_get(struct snd_kcontrol *kcontrol,
+			       struct snd_ctl_elem_value *ucontrol)
+{
+	memcpy(ucontrol->value.bytes.data, vx_be_dai_names,
+	       sizeof(vx_be_dai_names));
+	return 0;
+}
+
+static const struct snd_kcontrol_new vx_be_dai_controls[] = {
+	{
+		.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
+		.name = "Backend DAI Name Table",
+		.access = SNDRV_CTL_ELEM_ACCESS_READ,
+		.info = vx_be_dai_table_info,
+		.get = vx_be_dai_table_get,
+	},
+};
+
 static int sm8250_platform_probe(struct platform_device *pdev)
 {
 	struct snd_soc_card *card;
@@ -341,7 +402,16 @@ static int sm8250_platform_probe(struct platform_device *pdev)
 
 	card->driver_name = of_device_get_match_data(dev);
 	sm8250_add_be_ops(card);
-	return devm_snd_soc_register_card(dev, card);
+	ret = devm_snd_soc_register_card(dev, card);
+	if (!ret) {
+		int err = snd_soc_add_card_controls(card, vx_be_dai_controls,
+						   ARRAY_SIZE(vx_be_dai_controls));
+
+		if (err)
+			dev_warn(dev, "no se pudo añadir Backend DAI Name Table: %d\n",
+				 err);
+	}
+	return ret;
 }
 
 static const struct of_device_id snd_sm8250_dt_match[] = {
